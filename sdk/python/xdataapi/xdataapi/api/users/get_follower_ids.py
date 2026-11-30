@@ -109,6 +109,7 @@ def sync_detailed(
      Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
+    The response has `collected_at`: the oldest read time of the ids in it.
 
     Args:
         user (str):
@@ -151,6 +152,7 @@ def sync(
      Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
+    The response has `collected_at`: the oldest read time of the ids in it.
 
     Args:
         user (str):
@@ -188,6 +190,7 @@ async def asyncio_detailed(
      Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
+    The response has `collected_at`: the oldest read time of the ids in it.
 
     Args:
         user (str):
@@ -228,6 +231,7 @@ async def asyncio(
      Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
+    The response has `collected_at`: the oldest read time of the ids in it.
 
     Args:
         user (str):

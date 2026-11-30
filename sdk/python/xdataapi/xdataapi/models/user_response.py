@@ -25,7 +25,8 @@ class UserResponse:
         credits_charged (float):  Example: 20.
         balance_remaining (float):  Example: 79980.
         cache (MetaCache): `miss`: read from X, normal price. `hit`: from cache, half price. `bypass`: `fresh=true`
-            skipped a cached copy, 2x.
+            skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the
+            price of its own source; `hit` means all of it came from cache.
         request_id (UUID):
         next_cursor (str | Unset):
         data (User | Unset):

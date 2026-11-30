@@ -7,7 +7,9 @@ info:
     Empty results and failed requests cost nothing, with one exception: before the first pack, a
     search or quotes call with no result is free 100 times in 24 hours, and each one after that
     costs 1 credit. Every response carries
-    `credits_charged`, `balance_remaining`, `cache` and `request_id`.
+    `credits_charged`, `balance_remaining`, `cache` and `request_id`. Every tweet and every profile
+    carries `collected_at`: the time we read it from X. A page of follower ids has one `collected_at`
+    for the page.
 
     Batch reads: `/v1/users/batch` and `/v1/tweets/batch` take up to 100 handles or ids per call.
     `/v1/users/tweets/batch` gives the newest tweets of up to 50 users per call.
@@ -125,7 +127,7 @@ components:
   schemas:
     User:
       type: object
-      required: [id, handle, name, followers, following, tweets, created_at]
+      required: [id, handle, name, followers, following, tweets, created_at, collected_at]
       properties:
         id: { type: string, example: "783214" }
         handle: { type: string, example: "X" }
@@ -156,6 +158,14 @@ components:
         likes: { type: integer }
         listed: { type: integer }
         created_at: { type: string, format: date-time }
+        collected_at:
+          type: string
+          format: date-time
+          example: "2026-11-30T08:55:12Z"
+          description: |
+            When we read this profile from X: UTC, whole seconds. The counts and the texts are those of that
+            moment. A profile from cache (`"cache": "hit"`) keeps the time of its own read; `fresh=true`
+            gives a new read and a new time.
         pinned_tweet_ids: { type: array, items: { type: string } }
     Media:
       type: object
@@ -166,12 +176,21 @@ components:
         height: { type: integer }
     Tweet:
       type: object
-      required: [id, text, created_at, author_id]
+      required: [id, text, created_at, collected_at, author_id]
       properties:
         id: { type: string, example: "20" }
         text: { type: string }
         lang: { type: string }
-        created_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time, description: When the tweet was posted. }
+        collected_at:
+          type: string
+          format: date-time
+          example: "2026-11-30T08:55:12Z"
+          description: |
+            When we read this tweet from X: UTC, whole seconds. The counts (`likes`, `views` ...) are those of
+            that moment, and the tweet was there at that moment. A tweet from cache (`"cache": "hit"`) keeps
+            the time of its own read, so the tweets of one page can have different times; `fresh=true` gives
+            a new read and a new time. The `author` has its own `collected_at`, the same as that of the tweet.
         author_id: { type: string }
         author: { $ref: "#/components/schemas/User" }
         conversation_id: { type: string }
@@ -224,6 +243,15 @@ components:
               type: array
               description: Numeric user ids as strings.
               items: { type: string, example: "783214" }
+            collected_at:
+              type: string
+              format: date-time
+              example: "2026-11-30T08:55:12Z"
+              description: |
+                When we read these ids from X: UTC, whole seconds. An id is a string and cannot carry the
+                time, so it is here, one time for the response. A response can hold ids of more than one
+                read of X, and of cached pages; this is the oldest of their times, so each id was read at
+                this time or later. Not there when `data` is empty.
     TweetResponse:
       allOf:
         - $ref: "#/components/schemas/Meta"
@@ -675,6 +703,7 @@ paths:
         Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
         It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
         hit for the other, at half price. Same availability note as followers.
+        The response has `collected_at`: the oldest read time of the ids in it.
       parameters:
         - { name: user, in: path, required: true, schema: { type: string } }
         - { name: count, in: query, schema: { type: integer, default: 200, maximum: 200 } }

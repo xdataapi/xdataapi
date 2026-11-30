@@ -156,6 +156,7 @@ export const getFollowers = <ThrowOnError extends boolean = false>(options: Opti
  * Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
  * It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
  * hit for the other, at half price. Same availability note as followers.
+ * The response has `collected_at`: the oldest read time of the ids in it.
  *
  */
 export const getFollowerIds = <ThrowOnError extends boolean = false>(options: Options<GetFollowerIdsData, ThrowOnError>): RequestResult<GetFollowerIdsResponses, GetFollowerIdsErrors, ThrowOnError> => (options.client ?? client).get<GetFollowerIdsResponses, GetFollowerIdsErrors, ThrowOnError>({

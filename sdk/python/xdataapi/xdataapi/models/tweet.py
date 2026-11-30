@@ -23,7 +23,13 @@ class Tweet:
     Attributes:
         id (str):  Example: 20.
         text (str):
-        created_at (datetime.datetime):
+        created_at (datetime.datetime): When the tweet was posted.
+        collected_at (datetime.datetime): When we read this tweet from X: UTC, whole seconds. The counts (`likes`,
+            `views` ...) are those of
+            that moment, and the tweet was there at that moment. A tweet from cache (`"cache": "hit"`) keeps
+            the time of its own read, so the tweets of one page can have different times; `fresh=true` gives
+            a new read and a new time. The `author` has its own `collected_at`, the same as that of the tweet.
+             Example: 2026-11-30T08:55:12Z.
         author_id (str):
         lang (str | Unset):
         author (User | Unset):
@@ -51,6 +57,7 @@ class Tweet:
     id: str
     text: str
     created_at: datetime.datetime
+    collected_at: datetime.datetime
     author_id: str
     lang: str | Unset = UNSET
     author: User | Unset = UNSET
@@ -81,6 +88,8 @@ class Tweet:
         text = self.text
 
         created_at = self.created_at.isoformat()
+
+        collected_at = self.collected_at.isoformat()
 
         author_id = self.author_id
 
@@ -146,6 +155,7 @@ class Tweet:
                 "id": id,
                 "text": text,
                 "created_at": created_at,
+                "collected_at": collected_at,
                 "author_id": author_id,
             }
         )
@@ -205,6 +215,8 @@ class Tweet:
         text = d.pop("text")
 
         created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+
+        collected_at = datetime.datetime.fromisoformat(d.pop("collected_at"))
 
         author_id = d.pop("author_id")
 
@@ -266,6 +278,7 @@ class Tweet:
             id=id,
             text=text,
             created_at=created_at,
+            collected_at=collected_at,
             author_id=author_id,
             lang=lang,
             author=author,

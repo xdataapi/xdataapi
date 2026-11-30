@@ -36,6 +36,13 @@ export type User = {
     likes?: number;
     listed?: number;
     created_at: string;
+    /**
+     * When we read this profile from X: UTC, whole seconds. The counts and the texts are those of that
+     * moment. A profile from cache (`"cache": "hit"`) keeps the time of its own read; `fresh=true`
+     * gives a new read and a new time.
+     *
+     */
+    collected_at: string;
     pinned_tweet_ids?: Array<string>;
 };
 
@@ -50,7 +57,18 @@ export type Tweet = {
     id: string;
     text: string;
     lang?: string;
+    /**
+     * When the tweet was posted.
+     */
     created_at: string;
+    /**
+     * When we read this tweet from X: UTC, whole seconds. The counts (`likes`, `views` ...) are those of
+     * that moment, and the tweet was there at that moment. A tweet from cache (`"cache": "hit"`) keeps
+     * the time of its own read, so the tweets of one page can have different times; `fresh=true` gives
+     * a new read and a new time. The `author` has its own `collected_at`, the same as that of the tweet.
+     *
+     */
+    collected_at: string;
     author_id: string;
     author?: User;
     conversation_id?: string;
@@ -82,7 +100,7 @@ export type Meta = {
     credits_charged: number;
     balance_remaining: number;
     /**
-     * `miss`: read from X, normal price. `hit`: from cache, half price. `bypass`: `fresh=true` skipped a cached copy, 2x.
+     * `miss`: read from X, normal price. `hit`: from cache, half price. `bypass`: `fresh=true` skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the price of its own source; `hit` means all of it came from cache.
      */
     cache: 'miss' | 'hit' | 'bypass';
     request_id: string;
@@ -102,6 +120,14 @@ export type IdPage = Meta & {
      * Numeric user ids as strings.
      */
     data?: Array<string>;
+    /**
+     * When we read these ids from X: UTC, whole seconds. An id is a string and cannot carry the
+     * time, so it is here, one time for the response. A response can hold ids of more than one
+     * read of X, and of cached pages; this is the oldest of their times, so each id was read at
+     * this time or later. Not there when `data` is empty.
+     *
+     */
+    collected_at?: string;
 };
 
 export type TweetResponse = Meta & {
@@ -247,8 +273,13 @@ export type Problem = {
 };
 
 /**
- * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
- * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+ * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+ * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+ * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+ * continues with no gap. A `count` above the default can
+ * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+ * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+ * continues. You pay for the items you receive. No `next_cursor` means the end.
  *
  */
 export type Cursor = string;
@@ -631,8 +662,13 @@ export type GetUserTweetsData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -692,8 +728,13 @@ export type GetFollowersData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -757,8 +798,13 @@ export type GetFollowerIdsData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -822,8 +868,13 @@ export type GetFollowingData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -887,8 +938,13 @@ export type SearchTweetsData = {
         product?: 'Latest' | 'Top' | 'People' | 'Photos' | 'Videos';
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -1059,8 +1115,13 @@ export type GetThreadData = {
     };
     query?: {
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -1119,8 +1180,13 @@ export type GetRepliesData = {
     };
     query?: {
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -1180,8 +1246,13 @@ export type GetQuotesData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;
@@ -1241,8 +1312,13 @@ export type GetRetweetersData = {
     query?: {
         count?: number;
         /**
-         * Opaque cursor from `next_cursor` of the previous page. Pages hold exactly `count` items while
-         * there are that many; you pay for the items you receive. No `next_cursor` means the end.
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
          *
          */
         cursor?: string;

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 from uuid import UUID
@@ -21,10 +22,17 @@ class IdPage:
         credits_charged (float):  Example: 20.
         balance_remaining (float):  Example: 79980.
         cache (MetaCache): `miss`: read from X, normal price. `hit`: from cache, half price. `bypass`: `fresh=true`
-            skipped a cached copy, 2x.
+            skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the
+            price of its own source; `hit` means all of it came from cache.
         request_id (UUID):
         next_cursor (str | Unset):
         data (list[str] | Unset): Numeric user ids as strings.
+        collected_at (datetime.datetime | Unset): When we read these ids from X: UTC, whole seconds. An id is a string
+            and cannot carry the
+            time, so it is here, one time for the response. A response can hold ids of more than one
+            read of X, and of cached pages; this is the oldest of their times, so each id was read at
+            this time or later. Not there when `data` is empty.
+             Example: 2026-11-30T08:55:12Z.
     """
 
     items: int
@@ -34,6 +42,7 @@ class IdPage:
     request_id: UUID
     next_cursor: str | Unset = UNSET
     data: list[str] | Unset = UNSET
+    collected_at: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +62,10 @@ class IdPage:
         if not isinstance(self.data, Unset):
             data = self.data
 
+        collected_at: str | Unset = UNSET
+        if not isinstance(self.collected_at, Unset):
+            collected_at = self.collected_at.isoformat()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -68,6 +81,8 @@ class IdPage:
             field_dict["next_cursor"] = next_cursor
         if data is not UNSET:
             field_dict["data"] = data
+        if collected_at is not UNSET:
+            field_dict["collected_at"] = collected_at
 
         return field_dict
 
@@ -88,6 +103,13 @@ class IdPage:
 
         data = cast(list[str], d.pop("data", UNSET))
 
+        _collected_at = d.pop("collected_at", UNSET)
+        collected_at: datetime.datetime | Unset
+        if isinstance(_collected_at, Unset):
+            collected_at = UNSET
+        else:
+            collected_at = datetime.datetime.fromisoformat(_collected_at)
+
         id_page = cls(
             items=items,
             credits_charged=credits_charged,
@@ -96,6 +118,7 @@ class IdPage:
             request_id=request_id,
             next_cursor=next_cursor,
             data=data,
+            collected_at=collected_at,
         )
 
         id_page.additional_properties = d

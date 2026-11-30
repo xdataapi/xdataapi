@@ -23,6 +23,11 @@ class User:
         following (int):
         tweets (int):
         created_at (datetime.datetime):
+        collected_at (datetime.datetime): When we read this profile from X: UTC, whole seconds. The counts and the texts
+            are those of that
+            moment. A profile from cache (`"cache": "hit"`) keeps the time of its own read; `fresh=true`
+            gives a new read and a new time.
+             Example: 2026-11-30T08:55:12Z.
         bio (str | Unset):
         location (str | Unset):
         url (str | Unset):
@@ -51,6 +56,7 @@ class User:
     following: int
     tweets: int
     created_at: datetime.datetime
+    collected_at: datetime.datetime
     bio: str | Unset = UNSET
     location: str | Unset = UNSET
     url: str | Unset = UNSET
@@ -79,6 +85,8 @@ class User:
         tweets = self.tweets
 
         created_at = self.created_at.isoformat()
+
+        collected_at = self.collected_at.isoformat()
 
         bio = self.bio
 
@@ -117,6 +125,7 @@ class User:
                 "following": following,
                 "tweets": tweets,
                 "created_at": created_at,
+                "collected_at": collected_at,
             }
         )
         if bio is not UNSET:
@@ -163,6 +172,8 @@ class User:
 
         created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
 
+        collected_at = datetime.datetime.fromisoformat(d.pop("collected_at"))
+
         bio = d.pop("bio", UNSET)
 
         location = d.pop("location", UNSET)
@@ -195,6 +206,7 @@ class User:
             following=following,
             tweets=tweets,
             created_at=created_at,
+            collected_at=collected_at,
             bio=bio,
             location=location,
             url=url,
