@@ -41,7 +41,7 @@ cached read costs half.
 
 | Tool | Cost |
 |---|---|
-| `search_tweets`, `get_tweet`, `get_tweets`, `get_user`, `get_users`, `get_user_tweets`, `get_users_tweets`, `get_thread`, `get_replies`, `get_quotes` | 1 credit per result |
+| `search_tweets`, `get_user_mentions`, `get_tweet`, `get_tweets`, `get_user`, `get_users`, `get_user_tweets`, `get_users_tweets`, `get_thread`, `get_replies`, `get_quotes` | 1 credit per result |
 | `get_retweeters` | 0.5 per profile |
 | `get_followers`, `get_following` | 0.1 per profile |
 | `get_follower_ids` | 0.02 per id |
@@ -86,6 +86,7 @@ some reading sessions; that refusal is HTTP 403 and costs nothing, so fall back 
 |---|---|
 | What is being said about X? | `search_tweets` |
 | What did this account post? | `get_user_tweets` |
+| Who mentions this account? | `get_user_mentions` |
 | What did these accounts post lately? | `get_users_tweets` |
 | Who is this account? | `get_user`, or `get_users` for several |
 | What is in this thread? | `get_thread` — the whole conversation in one call |

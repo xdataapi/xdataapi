@@ -45,8 +45,8 @@ info:
     the first pack, 20 from it, up to 200.
 
     From 2026-11-24, for a limited time, search has its own limit: 6 calls per minute
-    before the first pack and 30 from it, for `/v1/tweets/search` and
-    `/v1/tweets/{id}/quotes` together. A call served from cache does not count. Above
+    before the first pack and 30 from it, for `/v1/tweets/search`,
+    `/v1/users/{user}/mentions` and `/v1/tweets/{id}/quotes` together. A call served from cache does not count. Above
     it the answer is `429` `rate_limited` with `Retry-After`, and nothing is charged.
 
     One account can have 16 reads of X in progress at the same time. A further call
@@ -731,6 +731,32 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UserPage" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/users/{user}/mentions:
+    get:
+      operationId: getUserMentions
+      tags: [users]
+      summary: Tweets that mention a user
+      description: |
+        1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
+        It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and every
+        search rule holds: the search limit per minute (`429`), the price of an empty result before the first
+        pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
+        handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+        - { name: count, in: query, schema: { type: integer, default: 20, maximum: 50 } }
+        - { $ref: "#/components/parameters/cursor" }
+        - { $ref: "#/components/parameters/fresh" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad handle or id. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
