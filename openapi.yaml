@@ -158,7 +158,14 @@ components:
         following: { type: integer }
         tweets: { type: integer }
         likes: { type: integer }
-        listed: { type: integer }
+        listed:
+          type: integer
+          description: |
+            The number of lists that hold the account. Absent when X does not send it, and X does not send it
+            in its profile data since 2026: so this field is absent on most profiles.
+        media_count:
+          type: integer
+          description: The number of the account's tweets with a photo or a video. Absent when X does not send it.
         created_at: { type: string, format: date-time }
         collected_at:
           type: string
@@ -173,15 +180,23 @@ components:
       type: object
       properties:
         type: { type: string, enum: [photo, video, animated_gif] }
-        url: { type: string }
+        url:
+          type: string
+          description: The image for a photo. The MP4 file with the highest bitrate for a video or a GIF.
         width: { type: integer }
         height: { type: integer }
+        preview_image_url: { type: string, description: The still image of a video or a GIF. Absent for a photo. }
+        duration_ms: { type: integer, description: The length of a video in milliseconds. Absent for a photo and a GIF. }
     Tweet:
       type: object
       required: [id, text, created_at, collected_at, author_id]
       properties:
         id: { type: string, example: "20" }
-        text: { type: string }
+        text:
+          type: string
+          description: |
+            The full text, also of a long tweet (more than 280 characters). `urls`, `hashtags` and `mentions`
+            cover all of it.
         lang: { type: string }
         created_at: { type: string, format: date-time, description: When the tweet was posted. }
         collected_at:
