@@ -30,6 +30,8 @@ from .tweet import Tweet
 from .tweet_batch import TweetBatch
 from .tweet_page import TweetPage
 from .tweet_response import TweetResponse
+from .typeahead_page import TypeaheadPage
+from .typeahead_user import TypeaheadUser
 from .user import User
 from .user_batch import UserBatch
 from .user_page import UserPage
@@ -67,6 +69,8 @@ __all__ = (
     "TweetBatch",
     "TweetPage",
     "TweetResponse",
+    "TypeaheadPage",
+    "TypeaheadUser",
     "User",
     "UserBatch",
     "UserPage",

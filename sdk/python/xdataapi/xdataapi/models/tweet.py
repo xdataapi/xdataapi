@@ -22,7 +22,8 @@ class Tweet:
     """
     Attributes:
         id (str):  Example: 20.
-        text (str):
+        text (str): The full text, also of a long tweet (more than 280 characters). `urls`, `hashtags` and `mentions`
+            cover all of it.
         created_at (datetime.datetime): When the tweet was posted.
         collected_at (datetime.datetime): When we read this tweet from X: UTC, whole seconds. The counts (`likes`,
             `views` ...) are those of

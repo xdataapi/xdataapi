@@ -34,7 +34,16 @@ export type User = {
     following: number;
     tweets: number;
     likes?: number;
+    /**
+     * The number of lists that hold the account. Absent when X does not send it, and X does not send it
+     * in its profile data since 2026: so this field is absent on most profiles.
+     *
+     */
     listed?: number;
+    /**
+     * The number of the account's tweets with a photo or a video. Absent when X does not send it.
+     */
+    media_count?: number;
     created_at: string;
     /**
      * When we read this profile from X: UTC, whole seconds. The counts and the texts are those of that
@@ -48,13 +57,29 @@ export type User = {
 
 export type Media = {
     type?: 'photo' | 'video' | 'animated_gif';
+    /**
+     * The image for a photo. The MP4 file with the highest bitrate for a video or a GIF.
+     */
     url?: string;
     width?: number;
     height?: number;
+    /**
+     * The still image of a video or a GIF. Absent for a photo.
+     */
+    preview_image_url?: string;
+    /**
+     * The length of a video in milliseconds. Absent for a photo and a GIF.
+     */
+    duration_ms?: number;
 };
 
 export type Tweet = {
     id: string;
+    /**
+     * The full text, also of a long tweet (more than 280 characters). `urls`, `hashtags` and `mentions`
+     * cover all of it.
+     *
+     */
     text: string;
     lang?: string;
     /**
@@ -136,6 +161,35 @@ export type TweetResponse = Meta & {
 
 export type UserResponse = Meta & {
     data?: User;
+};
+
+/**
+ * A short profile from the typeahead of X. X sends no counts, no bio and no creation date there; get
+ * the full profile with `/v1/users/{handle}`.
+ *
+ */
+export type TypeaheadUser = {
+    id: string;
+    handle: string;
+    name: string;
+    avatar_url: string;
+    /**
+     * The blue check or the old verification
+     */
+    verified: boolean;
+    protected: boolean;
+    /**
+     * Empty when the account gives none.
+     */
+    location: string;
+    /**
+     * When we read this list from X. A list from cache keeps the time of its own read.
+     */
+    collected_at: string;
+};
+
+export type TypeaheadPage = Meta & {
+    data?: Array<TypeaheadUser>;
 };
 
 export type BatchError = {
@@ -542,6 +596,63 @@ export type GetUsersTweetsResponses = {
 
 export type GetUsersTweetsResponse = GetUsersTweetsResponses[keyof GetUsersTweetsResponses];
 
+export type TypeaheadUsersData = {
+    body?: never;
+    path?: never;
+    query: {
+        q: string;
+        /**
+         * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
+         * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         *
+         */
+        fresh?: boolean;
+    };
+    url: '/v1/users/typeahead';
+};
+
+export type TypeaheadUsersErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type TypeaheadUsersError = TypeaheadUsersErrors[keyof TypeaheadUsersErrors];
+
+export type TypeaheadUsersResponses = {
+    /**
+     * OK
+     */
+    200: TypeaheadPage;
+};
+
+export type TypeaheadUsersResponse = TypeaheadUsersResponses[keyof TypeaheadUsersResponses];
+
 export type GetUserByIdData = {
     body?: never;
     path: {
@@ -929,6 +1040,80 @@ export type GetFollowingResponses = {
 };
 
 export type GetFollowingResponse = GetFollowingResponses[keyof GetFollowingResponses];
+
+export type GetUserMentionsData = {
+    body?: never;
+    path: {
+        user: string;
+    };
+    query?: {
+        count?: number;
+        /**
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
+         *
+         */
+        cursor?: string;
+        /**
+         * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
+         * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         *
+         */
+        fresh?: boolean;
+    };
+    url: '/v1/users/{user}/mentions';
+};
+
+export type GetUserMentionsErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
+    /**
+     * No such object, or it is private. Free.
+     */
+    404: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type GetUserMentionsError = GetUserMentionsErrors[keyof GetUserMentionsErrors];
+
+export type GetUserMentionsResponses = {
+    /**
+     * OK
+     */
+    200: TweetPage;
+};
+
+export type GetUserMentionsResponse = GetUserMentionsResponses[keyof GetUserMentionsResponses];
 
 export type SearchTweetsData = {
     body?: never;

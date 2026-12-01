@@ -17,15 +17,19 @@ class Media:
     """
     Attributes:
         type_ (MediaType | Unset):
-        url (str | Unset):
+        url (str | Unset): The image for a photo. The MP4 file with the highest bitrate for a video or a GIF.
         width (int | Unset):
         height (int | Unset):
+        preview_image_url (str | Unset): The still image of a video or a GIF. Absent for a photo.
+        duration_ms (int | Unset): The length of a video in milliseconds. Absent for a photo and a GIF.
     """
 
     type_: MediaType | Unset = UNSET
     url: str | Unset = UNSET
     width: int | Unset = UNSET
     height: int | Unset = UNSET
+    preview_image_url: str | Unset = UNSET
+    duration_ms: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -39,6 +43,10 @@ class Media:
 
         height = self.height
 
+        preview_image_url = self.preview_image_url
+
+        duration_ms = self.duration_ms
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -50,6 +58,10 @@ class Media:
             field_dict["width"] = width
         if height is not UNSET:
             field_dict["height"] = height
+        if preview_image_url is not UNSET:
+            field_dict["preview_image_url"] = preview_image_url
+        if duration_ms is not UNSET:
+            field_dict["duration_ms"] = duration_ms
 
         return field_dict
 
@@ -69,11 +81,17 @@ class Media:
 
         height = d.pop("height", UNSET)
 
+        preview_image_url = d.pop("preview_image_url", UNSET)
+
+        duration_ms = d.pop("duration_ms", UNSET)
+
         media = cls(
             type_=type_,
             url=url,
             width=width,
             height=height,
+            preview_image_url=preview_image_url,
+            duration_ms=duration_ms,
         )
 
         media.additional_properties = d

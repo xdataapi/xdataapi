@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses } from './types.gen.js';
+import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -102,6 +102,31 @@ export const getUsersTweets = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
+ * Handle typeahead
+ *
+ * The accounts whose handle or name starts with `q`, as the search box of x.com suggests them: up to
+ * about 10 short profiles, in the order of X. Use it to find a handle from a part of a name, for
+ * example in a sign-up form, at each key press.
+ *
+ * 1 credit per call, whatever the number of profiles. A call with no match is free. A call from cache
+ * (24 hours) is half price. `q` is matched with no regard to case, with a leading `@` removed, so
+ * `@ElonM` and `elonm` are one cache entry.
+ *
+ * Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
+ * 6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+ * the typeahead only to some of our reading sessions; when none of them is free, the answer is
+ * `403 access_denied` and nothing is charged.
+ *
+ * The account whose handle is `typeahead` is at `/v1/users/@typeahead`.
+ *
+ */
+export const typeaheadUsers = <ThrowOnError extends boolean = false>(options: Options<TypeaheadUsersData, ThrowOnError>): RequestResult<TypeaheadUsersResponses, TypeaheadUsersErrors, ThrowOnError> => (options.client ?? client).get<TypeaheadUsersResponses, TypeaheadUsersErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/users/typeahead',
+    ...options
+});
+
+/**
  * Profile by user id
  *
  * The same profile as `/v1/users/{handle}`, found by the numeric user id. The id stays the same when a
@@ -173,6 +198,22 @@ export const getFollowerIds = <ThrowOnError extends boolean = false>(options: Op
 export const getFollowing = <ThrowOnError extends boolean = false>(options: Options<GetFollowingData, ThrowOnError>): RequestResult<GetFollowingResponses, GetFollowingErrors, ThrowOnError> => (options.client ?? client).get<GetFollowingResponses, GetFollowingErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/users/{user}/following',
+    ...options
+});
+
+/**
+ * Tweets that mention a user
+ *
+ * 1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
+ * It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and every
+ * search rule holds: the search limit per minute (`429`), the price of an empty result before the first
+ * pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
+ * handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
+ *
+ */
+export const getUserMentions = <ThrowOnError extends boolean = false>(options: Options<GetUserMentionsData, ThrowOnError>): RequestResult<GetUserMentionsResponses, GetUserMentionsErrors, ThrowOnError> => (options.client ?? client).get<GetUserMentionsResponses, GetUserMentionsErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/users/{user}/mentions',
     ...options
 });
 

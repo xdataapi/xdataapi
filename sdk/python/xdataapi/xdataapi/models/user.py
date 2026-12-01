@@ -45,7 +45,11 @@ class User:
             logged-in session. `false`: a logged-out reader gets the profile. Absent on a user in a list, in
             search results or on a tweet: there X does not say it.
         likes (int | Unset):
-        listed (int | Unset):
+        listed (int | Unset): The number of lists that hold the account. Absent when X does not send it, and X does not
+            send it
+            in its profile data since 2026: so this field is absent on most profiles.
+        media_count (int | Unset): The number of the account's tweets with a photo or a video. Absent when X does not
+            send it.
         pinned_tweet_ids (list[str] | Unset):
     """
 
@@ -68,6 +72,7 @@ class User:
     age_restricted: bool | Unset = UNSET
     likes: int | Unset = UNSET
     listed: int | Unset = UNSET
+    media_count: int | Unset = UNSET
     pinned_tweet_ids: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -110,6 +115,8 @@ class User:
 
         listed = self.listed
 
+        media_count = self.media_count
+
         pinned_tweet_ids: list[str] | Unset = UNSET
         if not isinstance(self.pinned_tweet_ids, Unset):
             pinned_tweet_ids = self.pinned_tweet_ids
@@ -150,6 +157,8 @@ class User:
             field_dict["likes"] = likes
         if listed is not UNSET:
             field_dict["listed"] = listed
+        if media_count is not UNSET:
+            field_dict["media_count"] = media_count
         if pinned_tweet_ids is not UNSET:
             field_dict["pinned_tweet_ids"] = pinned_tweet_ids
 
@@ -196,6 +205,8 @@ class User:
 
         listed = d.pop("listed", UNSET)
 
+        media_count = d.pop("media_count", UNSET)
+
         pinned_tweet_ids = cast(list[str], d.pop("pinned_tweet_ids", UNSET))
 
         user = cls(
@@ -218,6 +229,7 @@ class User:
             age_restricted=age_restricted,
             likes=likes,
             listed=listed,
+            media_count=media_count,
             pinned_tweet_ids=pinned_tweet_ids,
         )
 
