@@ -63,7 +63,7 @@ describe('the operation table', () => {
 
 	it('offers every read the API has', () => {
 		const names = Object.values(OPERATIONS).flat().length;
-		expect(names).toBe(17);
+		expect(names).toBe(19);
 	});
 });
 
@@ -309,5 +309,29 @@ describe('failures', () => {
 		const out = await run(ctx);
 		expect(out).toHaveLength(3);
 		expect(out.map((item) => item.pairedItem)).toEqual([{ item: 0 }, { item: 1 }, { item: 2 }]);
+	});
+});
+
+describe('handle typeahead and mentions', () => {
+	it('searches handles with the text in one request, with no page size', async () => {
+		const { ctx, requests } = context({ resource: 'user', operation: 'typeahead', text: ' elonm ' }, [
+			{ data: [{ handle: 'elonmusk' }, { handle: 'elonm' }], credits_charged: 1 },
+		]);
+		const out = await run(ctx);
+		expect(requests).toHaveLength(1);
+		expect(requests[0].url).toBe('/v1/users/typeahead');
+		expect(requests[0].qs).toEqual({ q: 'elonm' });
+		expect(out.map((item) => (item.json as Body).handle)).toEqual(['elonmusk', 'elonm']);
+	});
+
+	it('reads the mentions of a user a page at a time', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getMentions', user: '@vercel', returnAll: false, limit: 5 },
+			[{ data: [{ id: '1' }, { id: '2' }], credits_charged: 2 }],
+		);
+		const out = await run(ctx);
+		expect(requests[0].url).toBe('/v1/users/vercel/mentions');
+		expect((requests[0].qs as Body).count).toBe(5);
+		expect(out).toHaveLength(2);
 	});
 });

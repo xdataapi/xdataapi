@@ -28,6 +28,8 @@ export interface OperationSpec {
 
 export interface Params {
 	q?: string;
+	/** Start of a handle or a name, for the handle typeahead. */
+	text?: string;
 	product?: string;
 	tweetId?: string;
 	tweetIds?: string;
@@ -177,10 +179,29 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			credits: '1 credit per profile found. IDs that do not exist cost nothing.',
 		},
 		{
+			name: 'typeahead',
+			displayName: 'Search Handles',
+			description:
+				'Find up to about 10 accounts whose handle or name starts with a text, as the x.com search box suggests them',
+			path: () => '/v1/users/typeahead',
+			query: (p) => ({ q: p.text?.trim() }),
+			collection: 'data',
+			credits: '1 credit per request, whatever the number of profiles. An empty result is free.',
+		},
+		{
 			name: 'getTweets',
 			displayName: 'Get Posts',
 			description: 'Get the latest posts of a user, newest first',
 			path: (p) => `/v1/users/${paths.user(p)}/tweets`,
+			paged: true,
+			collection: 'data',
+			credits: '1 credit per post.',
+		},
+		{
+			name: 'getMentions',
+			displayName: 'Get Mentions',
+			description: "Get the posts that mention a user, newest first, without the user's own posts",
+			path: (p) => `/v1/users/${paths.user(p)}/mentions`,
 			paged: true,
 			collection: 'data',
 			credits: '1 credit per post.',

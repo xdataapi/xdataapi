@@ -17,7 +17,7 @@ const paged = (resource: keyof typeof OPERATIONS) =>
 	OPERATIONS[resource].filter((spec) => spec.paged).map((spec) => spec.name);
 
 const tweetIdOperations = ['get', 'getThread', 'getReplies', 'getQuotes', 'getRetweeters'];
-const userOperations = ['getTweets', 'getFollowers', 'getFollowerIds', 'getFollowing'];
+const userOperations = ['getTweets', 'getMentions', 'getFollowers', 'getFollowerIds', 'getFollowing'];
 
 export class Xdataapi implements INodeType {
 	description: INodeTypeDescription = {
@@ -27,7 +27,7 @@ export class Xdataapi implements INodeType {
 		group: ['input'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Read public X (Twitter) data: profiles, posts, threads, followers and search',
+		description: 'Read public X (Twitter) data: profiles, handle search, posts, mentions, threads, followers and search',
 		defaults: { name: 'xdataapi' },
 		inputs: ['main'] as unknown as INodeTypeDescription['inputs'],
 		outputs: ['main'] as unknown as INodeTypeDescription['outputs'],
@@ -113,6 +113,17 @@ export class Xdataapi implements INodeType {
 				placeholder: 'vercel',
 				description: 'X handle, with or without the leading @',
 				displayOptions: { show: { resource: ['user'], operation: ['get'] } },
+			},
+			{
+				displayName: 'Text',
+				name: 'text',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'elonm',
+				description:
+					'Start of a handle or a name, at most 50 characters. A leading @ is removed, and case does not matter. The result has short profiles with no counts; use Get for a full profile.',
+				displayOptions: { show: { resource: ['user'], operation: ['typeahead'] } },
 			},
 			{
 				displayName: 'Handles',
@@ -241,6 +252,7 @@ export class Xdataapi implements INodeType {
 
 				const params: Params = {
 					q: this.getNodeParameter('q', i, '') as string,
+					text: this.getNodeParameter('text', i, '') as string,
 					product: this.getNodeParameter('product', i, '') as string,
 					tweetId: this.getNodeParameter('tweetId', i, '') as string,
 					tweetIds: this.getNodeParameter('tweetIds', i, '') as string,
