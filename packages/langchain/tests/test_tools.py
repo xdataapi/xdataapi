@@ -8,9 +8,11 @@ from langchain_xdataapi import (
     GetBalance,
     GetTweets,
     GetUser,
+    GetUserMentions,
     GetUsers,
     GetUsersTweets,
     SearchTweets,
+    TypeaheadUsers,
     XdataapiAuthError,
     XdataapiClient,
     XdataapiError,
@@ -233,8 +235,8 @@ async def test_the_async_path_calls_the_same_url():
 def test_the_toolkit_offers_every_tool_once():
     tools = XdataapiToolkit.from_api_key("xd_live_test").get_tools()
     names = [t.name for t in tools]
-    assert len(names) == 15
-    assert len(set(names)) == 15
+    assert len(names) == 17
+    assert len(set(names)) == 17
     assert "x_search_tweets" in names
 
 
@@ -257,3 +259,25 @@ def test_the_toolkit_shares_one_capped_client():
 def test_every_tool_describes_what_it_costs():
     for tool in XdataapiToolkit.from_api_key("xd_live_test").get_tools():
         assert "credit" in tool.description.lower() or "free" in tool.description.lower()
+
+
+@respx.mock
+def test_typeahead_sends_the_text_to_the_route():
+    route = respx.get(f"{BASE}/v1/users/typeahead").mock(
+        return_value=httpx.Response(200, json={"data": [{"handle": "elonmusk"}], "credits_charged": 1})
+    )
+    out = json.loads(TypeaheadUsers(client=client()).invoke({"q": " @ElonM "}))
+    assert route.calls.last.request.url.params["q"] == "@ElonM"
+    assert out["data"][0]["handle"] == "elonmusk"
+
+
+def test_typeahead_refuses_an_empty_text():
+    with pytest.raises(Exception):
+        TypeaheadUsers(client=client()).invoke({"q": "@"})
+
+
+@respx.mock
+def test_mentions_path_and_count():
+    route = respx.get(f"{BASE}/v1/users/vercel/mentions").mock(return_value=httpx.Response(200, json={"data": []}))
+    GetUserMentions(client=client()).invoke({"user": "@vercel", "count": 50})
+    assert route.calls.last.request.url.params["count"] == "50"

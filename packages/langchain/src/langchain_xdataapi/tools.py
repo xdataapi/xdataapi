@@ -265,6 +265,55 @@ class GetFollowing(_Base):
         }
 
 
+class _TypeaheadArgs(BaseModel):
+    q: str = Field(
+        min_length=1,
+        max_length=50,
+        description='Start of a handle or a name, e.g. "elonm" or "open ai". A leading @ is removed.',
+    )
+    fresh: bool | None = Field(default=None, description="Skip the cache. Costs double.")
+
+
+class TypeaheadUsers(_Base):
+    name: str = "x_typeahead_users"
+    description: str = (
+        "Accounts whose handle or name starts with a text, as the x.com search box suggests them: "
+        "up to about 10 short profiles (id, handle, name, avatar_url, verified, protected, "
+        "location), with no counts. Use it to find the handle of a person or a brand from a part "
+        "of the name, then x_get_user for the full profile. Costs 1 credit per call, whatever the "
+        "number of profiles; an empty result is free."
+    )
+    args_schema: type[BaseModel] = _TypeaheadArgs
+
+    def _call(self, q: str, fresh: bool | None = None) -> tuple[str, dict[str, Any] | None]:
+        text = q.strip()
+        if not text.lstrip("@").strip():
+            raise ValueError("q must not be empty")
+        return "/v1/users/typeahead", {"q": text, "fresh": fresh}
+
+
+class _MentionsArgs(_PageArgs):
+    count: int | None = _count(20, 50)
+
+
+class GetUserMentions(_Base):
+    name: str = "x_get_user_mentions"
+    description: str = (
+        "Posts that mention an X user, newest first; the user's own posts are not in it. Pages with "
+        "next_cursor. Costs 1 credit per post."
+    )
+    args_schema: type[BaseModel] = _MentionsArgs
+
+    def _call(
+        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return f"/v1/users/{_seg(_handle(user))}/mentions", {
+            "count": self.client.cap(count),
+            "cursor": cursor,
+            "fresh": fresh,
+        }
+
+
 # --- tweets --------------------------------------------------------------
 
 
@@ -441,10 +490,12 @@ class GetBalance(_Base):
 
 ALL_TOOLS: tuple[type[_Base], ...] = (
     SearchTweets,
+    TypeaheadUsers,
     GetUser,
     GetUsers,
     GetUserTweets,
     GetUsersTweets,
+    GetUserMentions,
     GetTweet,
     GetTweets,
     GetThread,

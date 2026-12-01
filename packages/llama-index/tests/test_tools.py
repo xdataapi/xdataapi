@@ -24,7 +24,7 @@ def test_every_named_function_exists():
 
 def test_the_tool_list_carries_all_of_them():
     tools = spec().to_tool_list()
-    assert len(tools) == 15
+    assert len(tools) == 17
     assert {t.metadata.name for t in tools} == set(XdataapiToolSpec.spec_functions)
 
 
@@ -175,3 +175,25 @@ def test_balance_reads_me():
     route = respx.get(f"{BASE}/v1/me").mock(return_value=httpx.Response(200, json={"balance": 4679.87}))
     assert spec().get_balance()["balance"] == 4679.87
     assert route.called
+
+
+@respx.mock
+def test_typeahead_sends_the_text_to_the_route():
+    route = respx.get(f"{BASE}/v1/users/typeahead").mock(
+        return_value=httpx.Response(200, json={"data": [{"handle": "elonmusk"}], "credits_charged": 1})
+    )
+    out = spec().typeahead_users(" @ElonM ")
+    assert route.calls.last.request.url.params["q"] == "@ElonM"
+    assert out["data"][0]["handle"] == "elonmusk"
+
+
+def test_typeahead_gives_a_bad_text_back_as_data():
+    assert spec().typeahead_users("@")["error"]["code"] == "bad_request"
+    assert spec().typeahead_users("a" * 51)["error"]["code"] == "bad_request"
+
+
+@respx.mock
+def test_mentions_path_and_count():
+    route = respx.get(f"{BASE}/v1/users/vercel/mentions").mock(return_value=httpx.Response(200, json={"data": []}))
+    spec().get_user_mentions("@vercel", count=50)
+    assert route.calls.last.request.url.params["count"] == "50"

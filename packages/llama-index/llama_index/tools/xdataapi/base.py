@@ -71,10 +71,12 @@ class XdataapiToolSpec(BaseToolSpec):
 
     spec_functions = [
         "search_tweets",
+        "typeahead_users",
         "get_user",
         "get_users",
         "get_user_tweets",
         "get_users_tweets",
+        "get_user_mentions",
         "get_tweet",
         "get_tweets",
         "get_thread",
@@ -197,6 +199,39 @@ class XdataapiToolSpec(BaseToolSpec):
         )
 
     # --- users -----------------------------------------------------------
+
+    def typeahead_users(self, q: str) -> dict:
+        """Find X accounts whose handle or name starts with a text, as the x.com search box suggests them.
+
+        Gives up to about 10 short profiles (id, handle, name, avatar_url, verified,
+        protected, location), with no counts. Use it to find the handle of a person or
+        a brand from a part of the name, then get_user for the full profile. Costs 1
+        credit per call, whatever the number of profiles; an empty result is free.
+
+        Args:
+            q: Start of a handle or a name, at most 50 characters. A leading @ is removed.
+        """
+        text = str(q).strip()
+        if not text.lstrip("@").strip():
+            return _bad_request("q must not be empty")
+        if len(text) > 50:
+            return _bad_request("q must be at most 50 characters")
+        return self.client.get("/v1/users/typeahead", {"q": text})
+
+    @_repairable
+    def get_user_mentions(self, user: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+        """Read the posts that mention one X user, newest first. Costs 1 credit per post.
+
+        The user's own posts are not in it.
+
+        Args:
+            user: X handle (with or without @) or numeric user id.
+            count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
+            cursor: next_cursor from the previous page.
+        """
+        return self.client.get(
+            f"/v1/users/{_seg(_handle(user))}/mentions", {"count": self.client.cap(count), "cursor": cursor}
+        )
 
     @_repairable
     def get_user(self, handle: Optional[str] = None, id: Optional[str] = None) -> dict:
