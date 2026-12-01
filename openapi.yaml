@@ -13,6 +13,8 @@ info:
 
     Batch reads: `/v1/users/batch` and `/v1/tweets/batch` take up to 100 handles or ids per call.
     `/v1/users/tweets/batch` gives the newest tweets of up to 50 users per call.
+    Handle typeahead: `/v1/users/typeahead` gives the accounts whose handle or name starts with a text,
+    for 1 credit per call.
     MCP: the same data is served to agents at `https://api.xdataapi.io/mcp` (Streamable HTTP, same key).
     Docs for agents: `https://xdataapi.io/llms.txt`.
 
@@ -264,6 +266,31 @@ components:
         - type: object
           properties:
             data: { $ref: "#/components/schemas/User" }
+    TypeaheadUser:
+      type: object
+      description: |
+        A short profile from the typeahead of X. X sends no counts, no bio and no creation date there; get
+        the full profile with `/v1/users/{handle}`.
+      required: [id, handle, name, avatar_url, verified, protected, location, collected_at]
+      properties:
+        id: { type: string, example: "44196397" }
+        handle: { type: string, example: "elonmusk" }
+        name: { type: string }
+        avatar_url: { type: string }
+        verified: { type: boolean, description: The blue check or the old verification, as on `User`. }
+        protected: { type: boolean }
+        location: { type: string, description: Empty when the account gives none. }
+        collected_at:
+          type: string
+          format: date-time
+          example: "2026-12-01T17:31:36Z"
+          description: When we read this list from X. A list from cache keeps the time of its own read.
+    TypeaheadPage:
+      allOf:
+        - $ref: "#/components/schemas/Meta"
+        - type: object
+          properties:
+            data: { type: array, items: { $ref: "#/components/schemas/TypeaheadUser" } }
     BatchError:
       type: object
       required: [input, code, message]
@@ -612,6 +639,38 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest", description: Bad list or bad count. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/users/typeahead:
+    get:
+      operationId: typeaheadUsers
+      tags: [users]
+      summary: Handle typeahead
+      description: |
+        The accounts whose handle or name starts with `q`, as the search box of x.com suggests them: up to
+        about 10 short profiles, in the order of X. Use it to find a handle from a part of a name, for
+        example in a sign-up form, at each key press.
+
+        1 credit per call, whatever the number of profiles. A call with no match is free. A call from cache
+        (24 hours) is half price. `q` is matched with no regard to case, with a leading `@` removed, so
+        `@ElonM` and `elonm` are one cache entry.
+
+        Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
+        6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+        the typeahead only to some of our reading sessions; when none of them is free, the answer is
+        `403 access_denied` and nothing is charged.
+
+        The account whose handle is `typeahead` is at `/v1/users/@typeahead`.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 50 }, example: "elonm" }
+        - { $ref: "#/components/parameters/fresh" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TypeaheadPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: No `q`, or more than 50 characters. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
         "503": { $ref: "#/components/responses/Upstream" }
