@@ -197,7 +197,7 @@ export type BatchError = {
      * The handle or id as sent.
      */
     input: string;
-    code: 'not_found' | 'no_credits' | 'access_denied' | 'upstream_rate_limited' | 'no_account' | 'upstream_error' | 'request_rejected' | 'bad_request';
+    code: 'not_found' | 'no_credits' | 'access_denied' | 'rate_limited' | 'upstream_rate_limited' | 'no_account' | 'busy' | 'upstream_error' | 'request_rejected' | 'bad_request';
     message: string;
     reason?: NotFoundReason;
 };
@@ -276,7 +276,7 @@ export type NotFoundReason = 'suspended' | 'age_restricted' | 'deactivated' | 'u
  * The failure itself. `code` is stable; match on it, never on `message`.
  */
 export type ErrorBody = {
-    code: 'missing_key' | 'invalid_key' | 'rate_limited' | 'no_credits' | 'email_not_allowed' | 'bad_request' | 'not_found' | 'access_denied' | 'product_unavailable' | 'billing_disabled' | 'upstream_rate_limited' | 'no_account' | 'upstream_error' | 'request_rejected' | 'query_id_stale' | 'internal';
+    code: 'missing_key' | 'invalid_key' | 'rate_limited' | 'no_credits' | 'email_not_allowed' | 'owner_only' | 'bad_request' | 'not_found' | 'access_denied' | 'product_unavailable' | 'billing_disabled' | 'upstream_rate_limited' | 'no_account' | 'busy' | 'upstream_error' | 'request_rejected' | 'query_id_stale' | 'internal';
     message: string;
     /**
      * Only on `no_credits`. The page where a pack is bought.
@@ -449,6 +449,10 @@ export type CreateCheckoutErrors = {
      * Missing or invalid key. Free.
      */
     401: Error;
+    /**
+     * A team member made this key, and only the account owner buys (`owner_only`).
+     */
+    403: Error;
     /**
      * Per-account rate limit. Free. Retry after `Retry-After` seconds.
      */

@@ -48,6 +48,11 @@ def _parse_response(
 
         return response_401
 
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -90,7 +95,8 @@ def sync_detailed(
      Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of
     the
     key's account within seconds. The rate limit follows the total paid over the account's life and only
-    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+    buys: a key that a team member made gets `403 owner_only`.
 
     Args:
         body (CreateCheckoutBody):
@@ -124,7 +130,8 @@ def sync(
      Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of
     the
     key's account within seconds. The rate limit follows the total paid over the account's life and only
-    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+    buys: a key that a team member made gets `403 owner_only`.
 
     Args:
         body (CreateCheckoutBody):
@@ -153,7 +160,8 @@ async def asyncio_detailed(
      Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of
     the
     key's account within seconds. The rate limit follows the total paid over the account's life and only
-    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+    buys: a key that a team member made gets `403 owner_only`.
 
     Args:
         body (CreateCheckoutBody):
@@ -185,7 +193,8 @@ async def asyncio(
      Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of
     the
     key's account within seconds. The rate limit follows the total paid over the account's life and only
-    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+    goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+    buys: a key that a team member made gets `403 owner_only`.
 
     Args:
         body (CreateCheckoutBody):

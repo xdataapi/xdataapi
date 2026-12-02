@@ -1,0 +1,27 @@
+{#
+  Replaces str_enum.py.jinja of openapi-python-client 0.29 (generate.sh fixes that version).
+  The only change from the original is _missing_. Without it, a value that the API added after a
+  release (a new error code, a new media type) raises ValueError in from_dict, and the caller gets
+  a crash instead of the response. With it, the value is kept as a member that is not in the class.
+#}
+from enum import StrEnum
+from typing import Self
+
+class {{ enum.class_info.name }}(StrEnum):
+    {% for key, value in enum.values|dictsort(true) %}
+    {{ key }} = "{{ value }}"
+    {% endfor %}
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        # A value that this version of the SDK does not know: keep it, so that the response still parses.
+        # `.value` and `str()` give it as the API sent it, and it compares equal to that string.
+        if not isinstance(value, str):
+            return None
+        member = str.__new__(cls, value)
+        member._name_ = value.upper()
+        member._value_ = value
+        return member

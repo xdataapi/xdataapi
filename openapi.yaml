@@ -317,7 +317,7 @@ components:
       required: [input, code, message]
       properties:
         input: { type: string, description: The handle or id as sent. }
-        code: { type: string, enum: [not_found, no_credits, access_denied, rate_limited, upstream_rate_limited, no_account, upstream_error, request_rejected, bad_request] }
+        code: { type: string, enum: [not_found, no_credits, access_denied, rate_limited, upstream_rate_limited, no_account, busy, upstream_error, request_rejected, bad_request] }
         message: { type: string }
         reason: { $ref: "#/components/schemas/NotFoundReason" }
     BatchMeta:
@@ -377,8 +377,8 @@ components:
       properties:
         code:
           type: string
-          enum: [missing_key, invalid_key, rate_limited, no_credits, email_not_allowed, bad_request, not_found, access_denied, product_unavailable, billing_disabled,
-                 upstream_rate_limited, no_account, upstream_error, request_rejected, query_id_stale, internal]
+          enum: [missing_key, invalid_key, rate_limited, no_credits, email_not_allowed, owner_only, bad_request, not_found, access_denied, product_unavailable, billing_disabled,
+                 upstream_rate_limited, no_account, busy, upstream_error, request_rejected, query_id_stale, internal]
         message: { type: string }
         top_up_url:
           type: string
@@ -566,7 +566,8 @@ paths:
       description: |
         Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of the
         key's account within seconds. The rate limit follows the total paid over the account's life and only
-        goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+        goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+        buys: a key that a team member made gets `403 owner_only`.
       requestBody:
         required: true
         content:
@@ -591,6 +592,7 @@ paths:
                   request_id: { type: string }
         "400": { $ref: "#/components/responses/BadRequest", description: Unknown pack. }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "A team member made this key, and only the account owner buys (`owner_only`).", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
         "503": { description: Card checkout not open yet., content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }

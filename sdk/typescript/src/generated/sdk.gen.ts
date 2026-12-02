@@ -41,7 +41,8 @@ export const listPacks = <ThrowOnError extends boolean = false>(options?: Option
  *
  * Returns a Stripe Checkout URL. Open it in a browser; after payment the credits land in the wallet of the
  * key's account within seconds. The rate limit follows the total paid over the account's life and only
- * goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire.
+ * goes up (see `rate_limits` on `/v1/billing/packs`). Credits never expire. Only the account owner
+ * buys: a key that a team member made gets `403 owner_only`.
  *
  */
 export const createCheckout = <ThrowOnError extends boolean = false>(options: Options<CreateCheckoutData, ThrowOnError>): RequestResult<CreateCheckoutResponses, CreateCheckoutErrors, ThrowOnError> => (options.client ?? client).post<CreateCheckoutResponses, CreateCheckoutErrors, ThrowOnError>({

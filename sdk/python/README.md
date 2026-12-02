@@ -37,9 +37,10 @@ non-2xx status. Pagination: pass `next_cursor` from a page back as `cursor`.
 
 Docs: https://xdataapi.io/docs. API reference: https://xdataapi.io/reference.
 
+In an `Error`, `.error.code` is an `ErrorBodyCode`. A code that this release does not list (the API added it
+later) is kept, not an exception: compare it with a string, for example `err.error.code == "busy"`.
+
 ## Regenerate
 
-```bash
-cd sdk/python && uv tool run --from openapi-python-client openapi-python-client generate \
-  --path ../../openapi.yaml --config config.yaml --output-path xdataapi --overwrite
-```
+Run `sdk/generate.sh`. It fixes the generator version, passes `templates/` (the enum template that keeps an
+unknown value), puts back the package metadata, and runs `check_error_codes.py`.
