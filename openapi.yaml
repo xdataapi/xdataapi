@@ -55,6 +55,12 @@ info:
     waits up to 5 seconds for a place, then gets `503` with the code `busy` and
     `Retry-After: 2`, free. A response served from cache does not count.
 
+    One account can cause at most 70% of the reads of X that our account pool
+    gives in a sliding 15 minutes, less when other customers use the pool at the
+    same time, never less than 35% (about 2,400 and 1,200 reads today). Above it the
+    answer is `429` `rate_limited` with `Retry-After`, which can be minutes, and
+    nothing is charged. Cache hits and typeahead do not count.
+
     The keyless endpoints — `GET /`, `/status`, `/healthz` and `/openapi.yaml` — carry
     the same two headers under a separate policy named `public`: 10 requests per second
     per address. That is far above any real caller and exists to stop a loop, not to
@@ -311,7 +317,7 @@ components:
       required: [input, code, message]
       properties:
         input: { type: string, description: The handle or id as sent. }
-        code: { type: string, enum: [not_found, no_credits, access_denied, upstream_rate_limited, no_account, upstream_error, request_rejected, bad_request] }
+        code: { type: string, enum: [not_found, no_credits, access_denied, rate_limited, upstream_rate_limited, no_account, upstream_error, request_rejected, bad_request] }
         message: { type: string }
         reason: { $ref: "#/components/schemas/NotFoundReason" }
     BatchMeta:
