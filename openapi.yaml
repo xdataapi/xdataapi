@@ -203,6 +203,7 @@ components:
           description: |
             The full text, also of a long tweet (more than 280 characters). `urls`, `hashtags` and `mentions`
             cover all of it.
+        url: { type: string, example: "https://x.com/XDevelopers/status/1861105012745720075", description: "The link to the tweet on x.com. `https://x.com/i/status/<id>` when X sent no author." }
         lang: { type: string }
         created_at: { type: string, format: date-time, description: When the tweet was posted. }
         collected_at:
@@ -220,7 +221,18 @@ components:
         in_reply_to_id: { type: string }
         in_reply_to_user_id: { type: string }
         quoted_id: { type: string }
+        quoted_tweet:
+          allOf: [{ $ref: "#/components/schemas/Tweet" }]
+          description: The quoted tweet in full, when X sent it with the quote. Its `id` is `quoted_id`.
         retweeted_id: { type: string }
+        retweeted_tweet:
+          allOf: [{ $ref: "#/components/schemas/Tweet" }]
+          description: |
+            The original tweet of a retweet, in full: its text, media, likes, views and author. The fields of
+            the retweet itself are what X sends for it, the same as in the X API v2: the text is cut after
+            `RT @handle: `, `likes` is 0 and `media` is often empty, because these belong to the original.
+            Tweets go two levels deep at most: a retweet of a quote holds the original, and the original
+            holds the quoted tweet.
         replies: { type: integer }
         retweets: { type: integer }
         likes: { type: integer }

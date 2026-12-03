@@ -81,6 +81,10 @@ export type Tweet = {
      *
      */
     text: string;
+    /**
+     * The link to the tweet on x.com. `https://x.com/i/status/<id>` when X sent no author.
+     */
+    url?: string;
     lang?: string;
     /**
      * When the tweet was posted.
@@ -100,7 +104,20 @@ export type Tweet = {
     in_reply_to_id?: string;
     in_reply_to_user_id?: string;
     quoted_id?: string;
+    /**
+     * The quoted tweet in full, when X sent it with the quote. Its `id` is `quoted_id`.
+     */
+    quoted_tweet?: Tweet;
     retweeted_id?: string;
+    /**
+     * The original tweet of a retweet, in full: its text, media, likes, views and author. The fields of
+     * the retweet itself are what X sends for it, the same as in the X API v2: the text is cut after
+     * `RT @handle: `, `likes` is 0 and `media` is often empty, because these belong to the original.
+     * Tweets go two levels deep at most: a retweet of a quote holds the original, and the original
+     * holds the quoted tweet.
+     *
+     */
+    retweeted_tweet?: Tweet;
     replies?: number;
     retweets?: number;
     likes?: number;

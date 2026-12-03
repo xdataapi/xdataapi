@@ -32,13 +32,17 @@ class Tweet:
             a new read and a new time. The `author` has its own `collected_at`, the same as that of the tweet.
              Example: 2026-11-30T08:55:12Z.
         author_id (str):
+        url (str | Unset): The link to the tweet on x.com. `https://x.com/i/status/<id>` when X sent no author. Example:
+            https://x.com/XDevelopers/status/1861105012745720075.
         lang (str | Unset):
         author (User | Unset):
         conversation_id (str | Unset):
         in_reply_to_id (str | Unset):
         in_reply_to_user_id (str | Unset):
         quoted_id (str | Unset):
+        quoted_tweet (Tweet | Unset):
         retweeted_id (str | Unset):
+        retweeted_tweet (Tweet | Unset):
         replies (int | Unset):
         retweets (int | Unset):
         likes (int | Unset):
@@ -60,13 +64,16 @@ class Tweet:
     created_at: datetime.datetime
     collected_at: datetime.datetime
     author_id: str
+    url: str | Unset = UNSET
     lang: str | Unset = UNSET
     author: User | Unset = UNSET
     conversation_id: str | Unset = UNSET
     in_reply_to_id: str | Unset = UNSET
     in_reply_to_user_id: str | Unset = UNSET
     quoted_id: str | Unset = UNSET
+    quoted_tweet: Tweet | Unset = UNSET
     retweeted_id: str | Unset = UNSET
+    retweeted_tweet: Tweet | Unset = UNSET
     replies: int | Unset = UNSET
     retweets: int | Unset = UNSET
     likes: int | Unset = UNSET
@@ -94,6 +101,8 @@ class Tweet:
 
         author_id = self.author_id
 
+        url = self.url
+
         lang = self.lang
 
         author: dict[str, Any] | Unset = UNSET
@@ -108,7 +117,15 @@ class Tweet:
 
         quoted_id = self.quoted_id
 
+        quoted_tweet: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.quoted_tweet, Unset):
+            quoted_tweet = self.quoted_tweet.to_dict()
+
         retweeted_id = self.retweeted_id
+
+        retweeted_tweet: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.retweeted_tweet, Unset):
+            retweeted_tweet = self.retweeted_tweet.to_dict()
 
         replies = self.replies
 
@@ -160,6 +177,8 @@ class Tweet:
                 "author_id": author_id,
             }
         )
+        if url is not UNSET:
+            field_dict["url"] = url
         if lang is not UNSET:
             field_dict["lang"] = lang
         if author is not UNSET:
@@ -172,8 +191,12 @@ class Tweet:
             field_dict["in_reply_to_user_id"] = in_reply_to_user_id
         if quoted_id is not UNSET:
             field_dict["quoted_id"] = quoted_id
+        if quoted_tweet is not UNSET:
+            field_dict["quoted_tweet"] = quoted_tweet
         if retweeted_id is not UNSET:
             field_dict["retweeted_id"] = retweeted_id
+        if retweeted_tweet is not UNSET:
+            field_dict["retweeted_tweet"] = retweeted_tweet
         if replies is not UNSET:
             field_dict["replies"] = replies
         if retweets is not UNSET:
@@ -221,6 +244,8 @@ class Tweet:
 
         author_id = d.pop("author_id")
 
+        url = d.pop("url", UNSET)
+
         lang = d.pop("lang", UNSET)
 
         _author = d.pop("author", UNSET)
@@ -238,7 +263,21 @@ class Tweet:
 
         quoted_id = d.pop("quoted_id", UNSET)
 
+        _quoted_tweet = d.pop("quoted_tweet", UNSET)
+        quoted_tweet: Tweet | Unset
+        if isinstance(_quoted_tweet, Unset):
+            quoted_tweet = UNSET
+        else:
+            quoted_tweet = Tweet.from_dict(_quoted_tweet)
+
         retweeted_id = d.pop("retweeted_id", UNSET)
+
+        _retweeted_tweet = d.pop("retweeted_tweet", UNSET)
+        retweeted_tweet: Tweet | Unset
+        if isinstance(_retweeted_tweet, Unset):
+            retweeted_tweet = UNSET
+        else:
+            retweeted_tweet = Tweet.from_dict(_retweeted_tweet)
 
         replies = d.pop("replies", UNSET)
 
@@ -281,13 +320,16 @@ class Tweet:
             created_at=created_at,
             collected_at=collected_at,
             author_id=author_id,
+            url=url,
             lang=lang,
             author=author,
             conversation_id=conversation_id,
             in_reply_to_id=in_reply_to_id,
             in_reply_to_user_id=in_reply_to_user_id,
             quoted_id=quoted_id,
+            quoted_tweet=quoted_tweet,
             retweeted_id=retweeted_id,
+            retweeted_tweet=retweeted_tweet,
             replies=replies,
             retweets=retweets,
             likes=likes,
