@@ -105,7 +105,7 @@ export type Tweet = {
     in_reply_to_user_id?: string;
     quoted_id?: string;
     /**
-     * The quoted tweet in full, when X sent it with the quote. Its `id` is `quoted_id`.
+     * The quoted tweet in full, when X sent it with the quote and its author is public. Its `id` is `quoted_id`.
      */
     quoted_tweet?: Tweet;
     retweeted_id?: string;
@@ -114,7 +114,7 @@ export type Tweet = {
      * the retweet itself are what X sends for it, the same as in the X API v2: the text is cut after
      * `RT @handle: `, `likes` is 0 and `media` is often empty, because these belong to the original.
      * Tweets go two levels deep at most: a retweet of a quote holds the original, and the original
-     * holds the quoted tweet.
+     * holds the quoted tweet. A tweet of a protected account is not embedded; its id stays.
      *
      */
     retweeted_tweet?: Tweet;
