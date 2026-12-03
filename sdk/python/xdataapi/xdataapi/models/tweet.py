@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.media import Media
+    from ..models.tweet_edit_controls import TweetEditControls
     from ..models.user import User
 
 
@@ -57,6 +58,15 @@ class Tweet:
         is_quote (bool | Unset):
         is_reply (bool | Unset):
         source (str | Unset):
+        is_pinned (bool | Unset): `true` for the pinned tweet of a user timeline. Absent elsewhere: search and threads
+            do not say what is pinned.
+        possibly_sensitive (bool | Unset): X's mark on a tweet with a link or media that may be sensitive. X sends it
+            only for such tweets.
+        display_text_range (list[int] | Unset): Start and end, in characters, of the part of `text` that X shows (it
+            leaves out the leading @mentions of a reply and a trailing media link).
+        edit_history_tweet_ids (list[str] | Unset): The ids of each version of the tweet, oldest first, as in the X API
+            v2. One id means the tweet was not edited.
+        edit_controls (TweetEditControls | Unset): Whether the tweet can still be edited, as in the X API v2.
     """
 
     id: str
@@ -88,6 +98,11 @@ class Tweet:
     is_quote: bool | Unset = UNSET
     is_reply: bool | Unset = UNSET
     source: str | Unset = UNSET
+    is_pinned: bool | Unset = UNSET
+    possibly_sensitive: bool | Unset = UNSET
+    display_text_range: list[int] | Unset = UNSET
+    edit_history_tweet_ids: list[str] | Unset = UNSET
+    edit_controls: TweetEditControls | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -166,6 +181,22 @@ class Tweet:
 
         source = self.source
 
+        is_pinned = self.is_pinned
+
+        possibly_sensitive = self.possibly_sensitive
+
+        display_text_range: list[int] | Unset = UNSET
+        if not isinstance(self.display_text_range, Unset):
+            display_text_range = self.display_text_range
+
+        edit_history_tweet_ids: list[str] | Unset = UNSET
+        if not isinstance(self.edit_history_tweet_ids, Unset):
+            edit_history_tweet_ids = self.edit_history_tweet_ids
+
+        edit_controls: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.edit_controls, Unset):
+            edit_controls = self.edit_controls.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -225,12 +256,23 @@ class Tweet:
             field_dict["is_reply"] = is_reply
         if source is not UNSET:
             field_dict["source"] = source
+        if is_pinned is not UNSET:
+            field_dict["is_pinned"] = is_pinned
+        if possibly_sensitive is not UNSET:
+            field_dict["possibly_sensitive"] = possibly_sensitive
+        if display_text_range is not UNSET:
+            field_dict["display_text_range"] = display_text_range
+        if edit_history_tweet_ids is not UNSET:
+            field_dict["edit_history_tweet_ids"] = edit_history_tweet_ids
+        if edit_controls is not UNSET:
+            field_dict["edit_controls"] = edit_controls
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.media import Media  # noqa: PLC0415
+        from ..models.tweet_edit_controls import TweetEditControls  # noqa: PLC0415
         from ..models.user import User  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -314,6 +356,21 @@ class Tweet:
 
         source = d.pop("source", UNSET)
 
+        is_pinned = d.pop("is_pinned", UNSET)
+
+        possibly_sensitive = d.pop("possibly_sensitive", UNSET)
+
+        display_text_range = cast(list[int], d.pop("display_text_range", UNSET))
+
+        edit_history_tweet_ids = cast(list[str], d.pop("edit_history_tweet_ids", UNSET))
+
+        _edit_controls = d.pop("edit_controls", UNSET)
+        edit_controls: TweetEditControls | Unset
+        if isinstance(_edit_controls, Unset):
+            edit_controls = UNSET
+        else:
+            edit_controls = TweetEditControls.from_dict(_edit_controls)
+
         tweet = cls(
             id=id,
             text=text,
@@ -344,6 +401,11 @@ class Tweet:
             is_quote=is_quote,
             is_reply=is_reply,
             source=source,
+            is_pinned=is_pinned,
+            possibly_sensitive=possibly_sensitive,
+            display_text_range=display_text_range,
+            edit_history_tweet_ids=edit_history_tweet_ids,
+            edit_controls=edit_controls,
         )
 
         tweet.additional_properties = d

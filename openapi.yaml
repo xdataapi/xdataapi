@@ -182,6 +182,20 @@ components:
             moment. A profile from cache (`"cache": "hit"`) keeps the time of its own read; `fresh=true`
             gives a new read and a new time.
         pinned_tweet_ids: { type: array, items: { type: string } }
+        verified_type: { type: string, enum: [business, government, blue, none], description: "The kind of check mark, as in the X API v2: `business` (gold), `government` (grey), `blue`, `none`." }
+        professional_type: { type: string, example: Business, description: "`Business` or `Creator` for a professional account." }
+        professional_categories: { type: array, items: { type: string }, example: [Technology Company] }
+        affiliation:
+          type: object
+          description: The badge of the organization that the account belongs to, shown next to its name.
+          required: [description]
+          properties:
+            description: { type: string, example: The Office of Barack and Michelle Obama }
+            url: { type: string }
+            badge_url: { type: string }
+        profile_image_shape: { type: string, example: Square, description: "`Circle`, `Square` (organizations) or `Hexagon`." }
+        possibly_sensitive: { type: boolean, description: X marks the account's media as possibly sensitive. }
+        parody_label: { type: string, enum: [Parody, Commentary, Fan], description: Absent when the account has no such label. }
     Media:
       type: object
       properties:
@@ -247,6 +261,26 @@ components:
         is_quote: { type: boolean }
         is_reply: { type: boolean }
         source: { type: string }
+        is_pinned: { type: boolean, description: "`true` for the pinned tweet of a user timeline. Absent elsewhere: search and threads do not say what is pinned." }
+        possibly_sensitive: { type: boolean, description: X's mark on a tweet with a link or media that may be sensitive. X sends it only for such tweets. }
+        display_text_range:
+          type: array
+          items: { type: integer }
+          minItems: 2
+          maxItems: 2
+          description: Start and end, in characters, of the part of `text` that X shows (it leaves out the leading @mentions of a reply and a trailing media link).
+        edit_history_tweet_ids:
+          type: array
+          items: { type: string }
+          description: The ids of each version of the tweet, oldest first, as in the X API v2. One id means the tweet was not edited.
+        edit_controls:
+          type: object
+          description: Whether the tweet can still be edited, as in the X API v2.
+          required: [edits_remaining, is_edit_eligible, editable_until]
+          properties:
+            edits_remaining: { type: integer }
+            is_edit_eligible: { type: boolean }
+            editable_until: { type: string, format: date-time }
     Meta:
       type: object
       required: [items, credits_charged, balance_remaining, cache, request_id]

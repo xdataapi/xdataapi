@@ -28,15 +28,19 @@ from .search_tweets_product import SearchTweetsProduct
 from .timeline_batch import TimelineBatch
 from .tweet import Tweet
 from .tweet_batch import TweetBatch
+from .tweet_edit_controls import TweetEditControls
 from .tweet_page import TweetPage
 from .tweet_response import TweetResponse
 from .typeahead_page import TypeaheadPage
 from .typeahead_user import TypeaheadUser
 from .user import User
+from .user_affiliation import UserAffiliation
 from .user_batch import UserBatch
 from .user_page import UserPage
+from .user_parody_label import UserParodyLabel
 from .user_response import UserResponse
 from .user_timeline import UserTimeline
+from .user_verified_type import UserVerifiedType
 
 __all__ = (
     "BatchError",
@@ -67,13 +71,17 @@ __all__ = (
     "TimelineBatch",
     "Tweet",
     "TweetBatch",
+    "TweetEditControls",
     "TweetPage",
     "TweetResponse",
     "TypeaheadPage",
     "TypeaheadUser",
     "User",
+    "UserAffiliation",
     "UserBatch",
     "UserPage",
+    "UserParodyLabel",
     "UserResponse",
     "UserTimeline",
+    "UserVerifiedType",
 )

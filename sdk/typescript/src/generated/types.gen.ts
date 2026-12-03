@@ -53,6 +53,35 @@ export type User = {
      */
     collected_at: string;
     pinned_tweet_ids?: Array<string>;
+    /**
+     * The kind of check mark, as in the X API v2: `business` (gold), `government` (grey), `blue`, `none`.
+     */
+    verified_type?: 'business' | 'government' | 'blue' | 'none';
+    /**
+     * `Business` or `Creator` for a professional account.
+     */
+    professional_type?: string;
+    professional_categories?: Array<string>;
+    /**
+     * The badge of the organization that the account belongs to, shown next to its name.
+     */
+    affiliation?: {
+        description: string;
+        url?: string;
+        badge_url?: string;
+    };
+    /**
+     * `Circle`, `Square` (organizations) or `Hexagon`.
+     */
+    profile_image_shape?: string;
+    /**
+     * X marks the account's media as possibly sensitive.
+     */
+    possibly_sensitive?: boolean;
+    /**
+     * Absent when the account has no such label.
+     */
+    parody_label?: 'Parody' | 'Commentary' | 'Fan';
 };
 
 export type Media = {
@@ -132,6 +161,33 @@ export type Tweet = {
     is_quote?: boolean;
     is_reply?: boolean;
     source?: string;
+    /**
+     * `true` for the pinned tweet of a user timeline. Absent elsewhere: search and threads do not say what is pinned.
+     */
+    is_pinned?: boolean;
+    /**
+     * X's mark on a tweet with a link or media that may be sensitive. X sends it only for such tweets.
+     */
+    possibly_sensitive?: boolean;
+    /**
+     * Start and end, in characters, of the part of `text` that X shows (it leaves out the leading @mentions of a reply and a trailing media link).
+     */
+    display_text_range?: [
+        number,
+        number
+    ];
+    /**
+     * The ids of each version of the tweet, oldest first, as in the X API v2. One id means the tweet was not edited.
+     */
+    edit_history_tweet_ids?: Array<string>;
+    /**
+     * Whether the tweet can still be edited, as in the X API v2.
+     */
+    edit_controls?: {
+        edits_remaining: number;
+        is_edit_eligible: boolean;
+        editable_until: string;
+    };
 };
 
 export type Meta = {

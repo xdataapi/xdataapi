@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.user_parody_label import UserParodyLabel
+from ..models.user_verified_type import UserVerifiedType
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.user_affiliation import UserAffiliation
+
 
 T = TypeVar("T", bound="User")
 
@@ -51,6 +57,15 @@ class User:
         media_count (int | Unset): The number of the account's tweets with a photo or a video. Absent when X does not
             send it.
         pinned_tweet_ids (list[str] | Unset):
+        verified_type (UserVerifiedType | Unset): The kind of check mark, as in the X API v2: `business` (gold),
+            `government` (grey), `blue`, `none`.
+        professional_type (str | Unset): `Business` or `Creator` for a professional account. Example: Business.
+        professional_categories (list[str] | Unset):  Example: ['Technology Company'].
+        affiliation (UserAffiliation | Unset): The badge of the organization that the account belongs to, shown next to
+            its name.
+        profile_image_shape (str | Unset): `Circle`, `Square` (organizations) or `Hexagon`. Example: Square.
+        possibly_sensitive (bool | Unset): X marks the account's media as possibly sensitive.
+        parody_label (UserParodyLabel | Unset): Absent when the account has no such label.
     """
 
     id: str
@@ -74,6 +89,13 @@ class User:
     listed: int | Unset = UNSET
     media_count: int | Unset = UNSET
     pinned_tweet_ids: list[str] | Unset = UNSET
+    verified_type: UserVerifiedType | Unset = UNSET
+    professional_type: str | Unset = UNSET
+    professional_categories: list[str] | Unset = UNSET
+    affiliation: UserAffiliation | Unset = UNSET
+    profile_image_shape: str | Unset = UNSET
+    possibly_sensitive: bool | Unset = UNSET
+    parody_label: UserParodyLabel | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -121,6 +143,28 @@ class User:
         if not isinstance(self.pinned_tweet_ids, Unset):
             pinned_tweet_ids = self.pinned_tweet_ids
 
+        verified_type: str | Unset = UNSET
+        if not isinstance(self.verified_type, Unset):
+            verified_type = self.verified_type.value
+
+        professional_type = self.professional_type
+
+        professional_categories: list[str] | Unset = UNSET
+        if not isinstance(self.professional_categories, Unset):
+            professional_categories = self.professional_categories
+
+        affiliation: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.affiliation, Unset):
+            affiliation = self.affiliation.to_dict()
+
+        profile_image_shape = self.profile_image_shape
+
+        possibly_sensitive = self.possibly_sensitive
+
+        parody_label: str | Unset = UNSET
+        if not isinstance(self.parody_label, Unset):
+            parody_label = self.parody_label.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -161,11 +205,27 @@ class User:
             field_dict["media_count"] = media_count
         if pinned_tweet_ids is not UNSET:
             field_dict["pinned_tweet_ids"] = pinned_tweet_ids
+        if verified_type is not UNSET:
+            field_dict["verified_type"] = verified_type
+        if professional_type is not UNSET:
+            field_dict["professional_type"] = professional_type
+        if professional_categories is not UNSET:
+            field_dict["professional_categories"] = professional_categories
+        if affiliation is not UNSET:
+            field_dict["affiliation"] = affiliation
+        if profile_image_shape is not UNSET:
+            field_dict["profile_image_shape"] = profile_image_shape
+        if possibly_sensitive is not UNSET:
+            field_dict["possibly_sensitive"] = possibly_sensitive
+        if parody_label is not UNSET:
+            field_dict["parody_label"] = parody_label
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.user_affiliation import UserAffiliation  # noqa: PLC0415
+
         d = dict(src_dict)
         id = d.pop("id")
 
@@ -209,6 +269,35 @@ class User:
 
         pinned_tweet_ids = cast(list[str], d.pop("pinned_tweet_ids", UNSET))
 
+        _verified_type = d.pop("verified_type", UNSET)
+        verified_type: UserVerifiedType | Unset
+        if isinstance(_verified_type, Unset):
+            verified_type = UNSET
+        else:
+            verified_type = UserVerifiedType(_verified_type)
+
+        professional_type = d.pop("professional_type", UNSET)
+
+        professional_categories = cast(list[str], d.pop("professional_categories", UNSET))
+
+        _affiliation = d.pop("affiliation", UNSET)
+        affiliation: UserAffiliation | Unset
+        if isinstance(_affiliation, Unset):
+            affiliation = UNSET
+        else:
+            affiliation = UserAffiliation.from_dict(_affiliation)
+
+        profile_image_shape = d.pop("profile_image_shape", UNSET)
+
+        possibly_sensitive = d.pop("possibly_sensitive", UNSET)
+
+        _parody_label = d.pop("parody_label", UNSET)
+        parody_label: UserParodyLabel | Unset
+        if isinstance(_parody_label, Unset):
+            parody_label = UNSET
+        else:
+            parody_label = UserParodyLabel(_parody_label)
+
         user = cls(
             id=id,
             handle=handle,
@@ -231,6 +320,13 @@ class User:
             listed=listed,
             media_count=media_count,
             pinned_tweet_ids=pinned_tweet_ids,
+            verified_type=verified_type,
+            professional_type=professional_type,
+            professional_categories=professional_categories,
+            affiliation=affiliation,
+            profile_image_shape=profile_image_shape,
+            possibly_sensitive=possibly_sensitive,
+            parody_label=parody_label,
         )
 
         user.additional_properties = d
