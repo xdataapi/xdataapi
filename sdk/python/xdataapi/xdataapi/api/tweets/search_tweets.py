@@ -8,6 +8,7 @@ from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.search_tweets_product import SearchTweetsProduct
 from ...models.tweet_page import TweetPage
+from ...models.user_page import UserPage
 from ...types import UNSET, Response, Unset
 
 
@@ -47,46 +48,101 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Error | TweetPage | None:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Error | TweetPage | UserPage | None:
     if response.status_code == 200:
-        response_200 = TweetPage.from_dict(response.json())
+
+        def _parse_response_200(data: object) -> TweetPage | UserPage:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_search_page_type_0 = TweetPage.from_dict(data)
+
+                return componentsschemas_search_page_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            componentsschemas_search_page_type_1 = UserPage.from_dict(data)
+
+            return componentsschemas_search_page_type_1
+
+        response_200 = _parse_response_200(response.json())
 
         return response_200
 
     if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
+        try:
+            response_400 = Error.from_dict(response.json())
 
-        return response_400
+            return response_400
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 401:
-        response_401 = Error.from_dict(response.json())
+        try:
+            response_401 = Error.from_dict(response.json())
 
-        return response_401
+            return response_401
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 402:
-        response_402 = Error.from_dict(response.json())
+        try:
+            response_402 = Error.from_dict(response.json())
 
-        return response_402
+            return response_402
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        try:
+            response_403 = Error.from_dict(response.json())
 
-        return response_403
+            return response_403
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 429:
-        response_429 = Error.from_dict(response.json())
+        try:
+            response_429 = Error.from_dict(response.json())
 
-        return response_429
+            return response_429
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 500:
-        response_500 = Error.from_dict(response.json())
+        try:
+            response_500 = Error.from_dict(response.json())
 
-        return response_500
+            return response_500
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 502:
+        try:
+            response_502 = Error.from_dict(response.json())
+
+            return response_502
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 503:
-        response_503 = Error.from_dict(response.json())
+        try:
+            response_503 = Error.from_dict(response.json())
 
-        return response_503
+            return response_503
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -94,7 +150,9 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Res
         return None
 
 
-def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Response[Error | TweetPage]:
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[Error | TweetPage | UserPage]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -111,10 +169,11 @@ def sync_detailed(
     count: int | Unset = 20,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
-) -> Response[Error | TweetPage]:
+) -> Response[Error | TweetPage | UserPage]:
     """Advanced search
 
-     1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+     1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+    list of User).
     `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
@@ -131,7 +190,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | TweetPage]
+        Response[Error | TweetPage | UserPage]
     """
 
     kwargs = _get_kwargs(
@@ -157,10 +216,11 @@ def sync(
     count: int | Unset = 20,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
-) -> Error | TweetPage | None:
+) -> Error | TweetPage | UserPage | None:
     """Advanced search
 
-     1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+     1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+    list of User).
     `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
@@ -177,7 +237,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | TweetPage
+        Error | TweetPage | UserPage
     """
 
     return sync_detailed(
@@ -198,10 +258,11 @@ async def asyncio_detailed(
     count: int | Unset = 20,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
-) -> Response[Error | TweetPage]:
+) -> Response[Error | TweetPage | UserPage]:
     """Advanced search
 
-     1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+     1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+    list of User).
     `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
@@ -218,7 +279,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | TweetPage]
+        Response[Error | TweetPage | UserPage]
     """
 
     kwargs = _get_kwargs(
@@ -242,10 +303,11 @@ async def asyncio(
     count: int | Unset = 20,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
-) -> Error | TweetPage | None:
+) -> Error | TweetPage | UserPage | None:
     """Advanced search
 
-     1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+     1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+    list of User).
     `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
@@ -262,7 +324,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | TweetPage
+        Error | TweetPage | UserPage
     """
 
     return (

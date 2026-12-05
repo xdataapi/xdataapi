@@ -20,22 +20,20 @@ T = TypeVar("T", bound="ListPacksResponse200")
 class ListPacksResponse200:
     """
     Attributes:
-        data (list[ListPacksResponse200DataItem] | Unset):
+        data (list[ListPacksResponse200DataItem]):
         rate_limits (list[ListPacksResponse200RateLimitsItem] | Unset): Requests per second by the total paid over the
             account's life. The limit only goes up.
     """
 
-    data: list[ListPacksResponse200DataItem] | Unset = UNSET
+    data: list[ListPacksResponse200DataItem]
     rate_limits: list[ListPacksResponse200RateLimitsItem] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        data: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.data, Unset):
-            data = []
-            for data_item_data in self.data:
-                data_item = data_item_data.to_dict()
-                data.append(data_item)
+        data = []
+        for data_item_data in self.data:
+            data_item = data_item_data.to_dict()
+            data.append(data_item)
 
         rate_limits: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.rate_limits, Unset):
@@ -46,9 +44,11 @@ class ListPacksResponse200:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if data is not UNSET:
-            field_dict["data"] = data
+        field_dict.update(
+            {
+                "data": data,
+            }
+        )
         if rate_limits is not UNSET:
             field_dict["rate_limits"] = rate_limits
 
@@ -60,14 +60,12 @@ class ListPacksResponse200:
         from ..models.list_packs_response_200_rate_limits_item import ListPacksResponse200RateLimitsItem  # noqa: PLC0415
 
         d = dict(src_dict)
-        _data = d.pop("data", UNSET)
-        data: list[ListPacksResponse200DataItem] | Unset = UNSET
-        if _data is not UNSET:
-            data = []
-            for data_item_data in _data:
-                data_item = ListPacksResponse200DataItem.from_dict(data_item_data)
+        data = []
+        _data = d.pop("data")
+        for data_item_data in _data:
+            data_item = ListPacksResponse200DataItem.from_dict(data_item_data)
 
-                data.append(data_item)
+            data.append(data_item)
 
         _rate_limits = d.pop("rate_limits", UNSET)
         rate_limits: list[ListPacksResponse200RateLimitsItem] | Unset = UNSET

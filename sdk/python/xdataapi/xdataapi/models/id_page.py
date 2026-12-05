@@ -25,8 +25,8 @@ class IdPage:
             skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the
             price of its own source; `hit` means all of it came from cache.
         request_id (UUID):
+        data (list[str]): Numeric user ids as strings.
         next_cursor (str | Unset):
-        data (list[str] | Unset): Numeric user ids as strings.
         collected_at (datetime.datetime | Unset): When we read these ids from X: UTC, whole seconds. An id is a string
             and cannot carry the
             time, so it is here, one time for the response. A response can hold ids of more than one
@@ -40,8 +40,8 @@ class IdPage:
     balance_remaining: float
     cache: MetaCache
     request_id: UUID
+    data: list[str]
     next_cursor: str | Unset = UNSET
-    data: list[str] | Unset = UNSET
     collected_at: datetime.datetime | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -56,11 +56,9 @@ class IdPage:
 
         request_id = str(self.request_id)
 
-        next_cursor = self.next_cursor
+        data = self.data
 
-        data: list[str] | Unset = UNSET
-        if not isinstance(self.data, Unset):
-            data = self.data
+        next_cursor = self.next_cursor
 
         collected_at: str | Unset = UNSET
         if not isinstance(self.collected_at, Unset):
@@ -75,12 +73,11 @@ class IdPage:
                 "balance_remaining": balance_remaining,
                 "cache": cache,
                 "request_id": request_id,
+                "data": data,
             }
         )
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
-        if data is not UNSET:
-            field_dict["data"] = data
         if collected_at is not UNSET:
             field_dict["collected_at"] = collected_at
 
@@ -99,9 +96,9 @@ class IdPage:
 
         request_id = UUID(d.pop("request_id"))
 
-        next_cursor = d.pop("next_cursor", UNSET)
+        data = cast(list[str], d.pop("data"))
 
-        data = cast(list[str], d.pop("data", UNSET))
+        next_cursor = d.pop("next_cursor", UNSET)
 
         _collected_at = d.pop("collected_at", UNSET)
         collected_at: datetime.datetime | Unset
@@ -116,8 +113,8 @@ class IdPage:
             balance_remaining=balance_remaining,
             cache=cache,
             request_id=request_id,
-            next_cursor=next_cursor,
             data=data,
+            next_cursor=next_cursor,
             collected_at=collected_at,
         )
 

@@ -8,7 +8,6 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.batch_meta_cache import BatchMetaCache
-from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.batch_error import BatchError
@@ -29,7 +28,7 @@ class TweetBatch:
         cache (BatchMetaCache): The mode of the found items when they all agree, else `mixed`.
         cache_hits (int): Objects served from cache, at half price. In the timelines batch: users served from cache.
         request_id (UUID):
-        data (list[Tweet] | Unset): Found tweets
+        data (list[Tweet]): Found tweets
     """
 
     errors: list[BatchError]
@@ -39,7 +38,7 @@ class TweetBatch:
     cache: BatchMetaCache
     cache_hits: int
     request_id: UUID
-    data: list[Tweet] | Unset = UNSET
+    data: list[Tweet]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -60,12 +59,10 @@ class TweetBatch:
 
         request_id = str(self.request_id)
 
-        data: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.data, Unset):
-            data = []
-            for data_item_data in self.data:
-                data_item = data_item_data.to_dict()
-                data.append(data_item)
+        data = []
+        for data_item_data in self.data:
+            data_item = data_item_data.to_dict()
+            data.append(data_item)
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -78,10 +75,9 @@ class TweetBatch:
                 "cache": cache,
                 "cache_hits": cache_hits,
                 "request_id": request_id,
+                "data": data,
             }
         )
-        if data is not UNSET:
-            field_dict["data"] = data
 
         return field_dict
 
@@ -110,14 +106,12 @@ class TweetBatch:
 
         request_id = UUID(d.pop("request_id"))
 
-        _data = d.pop("data", UNSET)
-        data: list[Tweet] | Unset = UNSET
-        if _data is not UNSET:
-            data = []
-            for data_item_data in _data:
-                data_item = Tweet.from_dict(data_item_data)
+        data = []
+        _data = d.pop("data")
+        for data_item_data in _data:
+            data_item = Tweet.from_dict(data_item_data)
 
-                data.append(data_item)
+            data.append(data_item)
 
         tweet_batch = cls(
             errors=errors,

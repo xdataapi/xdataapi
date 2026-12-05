@@ -28,8 +28,8 @@ class UserResponse:
             skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the
             price of its own source; `hit` means all of it came from cache.
         request_id (UUID):
+        data (User):
         next_cursor (str | Unset):
-        data (User | Unset):
     """
 
     items: int
@@ -37,8 +37,8 @@ class UserResponse:
     balance_remaining: float
     cache: MetaCache
     request_id: UUID
+    data: User
     next_cursor: str | Unset = UNSET
-    data: User | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -52,11 +52,9 @@ class UserResponse:
 
         request_id = str(self.request_id)
 
-        next_cursor = self.next_cursor
+        data = self.data.to_dict()
 
-        data: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.data, Unset):
-            data = self.data.to_dict()
+        next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -67,12 +65,11 @@ class UserResponse:
                 "balance_remaining": balance_remaining,
                 "cache": cache,
                 "request_id": request_id,
+                "data": data,
             }
         )
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
-        if data is not UNSET:
-            field_dict["data"] = data
 
         return field_dict
 
@@ -91,14 +88,9 @@ class UserResponse:
 
         request_id = UUID(d.pop("request_id"))
 
-        next_cursor = d.pop("next_cursor", UNSET)
+        data = User.from_dict(d.pop("data"))
 
-        _data = d.pop("data", UNSET)
-        data: User | Unset
-        if isinstance(_data, Unset):
-            data = UNSET
-        else:
-            data = User.from_dict(_data)
+        next_cursor = d.pop("next_cursor", UNSET)
 
         user_response = cls(
             items=items,
@@ -106,8 +98,8 @@ class UserResponse:
             balance_remaining=balance_remaining,
             cache=cache,
             request_id=request_id,
-            next_cursor=next_cursor,
             data=data,
+            next_cursor=next_cursor,
         )
 
         user_response.additional_properties = d

@@ -28,8 +28,8 @@ class UserPage:
             skipped a cached copy, 2x. A page that has cached and new items is `miss` (or `bypass`), and each item costs the
             price of its own source; `hit` means all of it came from cache.
         request_id (UUID):
+        data (list[User]):
         next_cursor (str | Unset):
-        data (list[User] | Unset):
     """
 
     items: int
@@ -37,8 +37,8 @@ class UserPage:
     balance_remaining: float
     cache: MetaCache
     request_id: UUID
+    data: list[User]
     next_cursor: str | Unset = UNSET
-    data: list[User] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -52,14 +52,12 @@ class UserPage:
 
         request_id = str(self.request_id)
 
-        next_cursor = self.next_cursor
+        data = []
+        for data_item_data in self.data:
+            data_item = data_item_data.to_dict()
+            data.append(data_item)
 
-        data: list[dict[str, Any]] | Unset = UNSET
-        if not isinstance(self.data, Unset):
-            data = []
-            for data_item_data in self.data:
-                data_item = data_item_data.to_dict()
-                data.append(data_item)
+        next_cursor = self.next_cursor
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -70,12 +68,11 @@ class UserPage:
                 "balance_remaining": balance_remaining,
                 "cache": cache,
                 "request_id": request_id,
+                "data": data,
             }
         )
         if next_cursor is not UNSET:
             field_dict["next_cursor"] = next_cursor
-        if data is not UNSET:
-            field_dict["data"] = data
 
         return field_dict
 
@@ -94,16 +91,14 @@ class UserPage:
 
         request_id = UUID(d.pop("request_id"))
 
+        data = []
+        _data = d.pop("data")
+        for data_item_data in _data:
+            data_item = User.from_dict(data_item_data)
+
+            data.append(data_item)
+
         next_cursor = d.pop("next_cursor", UNSET)
-
-        _data = d.pop("data", UNSET)
-        data: list[User] | Unset = UNSET
-        if _data is not UNSET:
-            data = []
-            for data_item_data in _data:
-                data_item = User.from_dict(data_item_data)
-
-                data.append(data_item)
 
         user_page = cls(
             items=items,
@@ -111,8 +106,8 @@ class UserPage:
             balance_remaining=balance_remaining,
             cache=cache,
             request_id=request_id,
-            next_cursor=next_cursor,
             data=data,
+            next_cursor=next_cursor,
         )
 
         user_page.additional_properties = d

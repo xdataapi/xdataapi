@@ -39,34 +39,58 @@ def _parse_response(
         return response_200
 
     if response.status_code == 400:
-        response_400 = Error.from_dict(response.json())
+        try:
+            response_400 = Error.from_dict(response.json())
 
-        return response_400
+            return response_400
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 401:
-        response_401 = Error.from_dict(response.json())
+        try:
+            response_401 = Error.from_dict(response.json())
 
-        return response_401
+            return response_401
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 403:
-        response_403 = Error.from_dict(response.json())
+        try:
+            response_403 = Error.from_dict(response.json())
 
-        return response_403
+            return response_403
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 429:
-        response_429 = Error.from_dict(response.json())
+        try:
+            response_429 = Error.from_dict(response.json())
 
-        return response_429
+            return response_429
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 500:
-        response_500 = Error.from_dict(response.json())
+        try:
+            response_500 = Error.from_dict(response.json())
 
-        return response_500
+            return response_500
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if response.status_code == 503:
-        response_503 = Error.from_dict(response.json())
+        try:
+            response_503 = Error.from_dict(response.json())
 
-        return response_503
+            return response_503
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)

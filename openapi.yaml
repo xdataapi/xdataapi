@@ -300,18 +300,28 @@ components:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/Tweet" } }
     UserPage:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/User" } }
+    SearchPage:
+      description: |
+        A page of `/v1/tweets/search`: a `TweetPage`, or a `UserPage` with `product=People`. A page with no
+        items fits both.
+      anyOf:
+        - $ref: "#/components/schemas/TweetPage"
+        - $ref: "#/components/schemas/UserPage"
     IdPage:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data:
               type: array
@@ -330,12 +340,14 @@ components:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data: { $ref: "#/components/schemas/Tweet" }
     UserResponse:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data: { $ref: "#/components/schemas/User" }
     TypeaheadUser:
@@ -361,6 +373,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/Meta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/TypeaheadUser" } }
     BatchError:
@@ -389,12 +402,14 @@ components:
       allOf:
         - $ref: "#/components/schemas/BatchMeta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/User" }, description: Found profiles, in input order. }
     TweetBatch:
       allOf:
         - $ref: "#/components/schemas/BatchMeta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/Tweet" }, description: Found tweets, in input order. }
     UserTimeline:
@@ -408,6 +423,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/BatchMeta"
         - type: object
+          required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/UserTimeline" }, description: One entry for each user that was read, in input order. }
     NotFoundReason:
@@ -544,6 +560,16 @@ components:
       content:
         application/json: { schema: { $ref: "#/components/schemas/Error" } }
         application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } }
+    BadGateway:
+      description: |
+        X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+        Retry once; if it persists, we are already paged.
+      headers:
+        RateLimit: { $ref: "#/components/headers/RateLimit" }
+        RateLimit-Policy: { $ref: "#/components/headers/RateLimitPolicy" }
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/Error" } }
+        application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } }
     ServerError:
       description: A fault on our side. Free. Quote `request_id` if it persists.
       content:
@@ -587,6 +613,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [data]
                 properties:
                   data:
                     type: array
@@ -747,6 +774,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/id/{id}:
     get:
@@ -767,6 +795,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{handle}:
     get:
@@ -784,6 +813,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{user}/tweets:
     get:
@@ -798,11 +828,13 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad handle, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{user}/followers:
     get:
@@ -820,12 +852,14 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UserPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad handle, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{user}/followers/ids:
     get:
@@ -844,12 +878,14 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/IdPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad handle, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{user}/following:
     get:
@@ -864,12 +900,14 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UserPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad handle, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/users/{user}/mentions:
     get:
@@ -896,6 +934,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/search:
     get:
@@ -903,7 +942,8 @@ paths:
       tags: [tweets]
       summary: Advanced search
       description: |
-        1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+        1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+        list of User).
         `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
         `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
         `product_unavailable` and nothing is charged. `Latest` is always available.
@@ -914,13 +954,14 @@ paths:
         - { $ref: "#/components/parameters/cursor" }
         - { $ref: "#/components/parameters/fresh" }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SearchPage" } } } }
         "400": { $ref: "#/components/responses/BadRequest", description: Bad query. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/batch:
     post:
@@ -960,11 +1001,13 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetResponse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: The id is not a tweet id. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/{id}/thread:
     get:
@@ -978,11 +1021,13 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad tweet id or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/{id}/replies:
     get:
@@ -996,11 +1041,13 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad tweet id or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/{id}/quotes:
     get:
@@ -1015,11 +1062,13 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad tweet id, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
   /v1/tweets/{id}/retweeters:
     get:
@@ -1034,9 +1083,11 @@ paths:
         - { $ref: "#/components/parameters/fresh" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UserPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad tweet id, count or cursor. }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }

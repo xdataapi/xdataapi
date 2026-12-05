@@ -206,18 +206,25 @@ export type Meta = {
 };
 
 export type TweetPage = Meta & {
-    data?: Array<Tweet>;
+    data: Array<Tweet>;
 };
 
 export type UserPage = Meta & {
-    data?: Array<User>;
+    data: Array<User>;
 };
+
+/**
+ * A page of `/v1/tweets/search`: a `TweetPage`, or a `UserPage` with `product=People`. A page with no
+ * items fits both.
+ *
+ */
+export type SearchPage = TweetPage | UserPage;
 
 export type IdPage = Meta & {
     /**
      * Numeric user ids as strings.
      */
-    data?: Array<string>;
+    data: Array<string>;
     /**
      * When we read these ids from X: UTC, whole seconds. An id is a string and cannot carry the
      * time, so it is here, one time for the response. A response can hold ids of more than one
@@ -229,11 +236,11 @@ export type IdPage = Meta & {
 };
 
 export type TweetResponse = Meta & {
-    data?: Tweet;
+    data: Tweet;
 };
 
 export type UserResponse = Meta & {
-    data?: User;
+    data: User;
 };
 
 /**
@@ -262,7 +269,7 @@ export type TypeaheadUser = {
 };
 
 export type TypeaheadPage = Meta & {
-    data?: Array<TypeaheadUser>;
+    data: Array<TypeaheadUser>;
 };
 
 export type BatchError = {
@@ -301,14 +308,14 @@ export type UserBatch = BatchMeta & {
     /**
      * Found profiles
      */
-    data?: Array<User>;
+    data: Array<User>;
 };
 
 export type TweetBatch = BatchMeta & {
     /**
      * Found tweets
      */
-    data?: Array<Tweet>;
+    data: Array<Tweet>;
 };
 
 export type UserTimeline = {
@@ -330,7 +337,7 @@ export type TimelineBatch = BatchMeta & {
     /**
      * One entry for each user that was read
      */
-    data?: Array<UserTimeline>;
+    data: Array<UserTimeline>;
 };
 
 /**
@@ -485,7 +492,7 @@ export type ListPacksResponses = {
      * OK
      */
     200: {
-        data?: Array<{
+        data: Array<{
             name?: string;
             usd?: number;
             credits?: number;
@@ -714,6 +721,12 @@ export type TypeaheadUsersErrors = {
      */
     500: Error;
     /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
     503: Error;
@@ -772,6 +785,12 @@ export type GetUserByIdErrors = {
      */
     500: Error;
     /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
     503: Error;
@@ -826,6 +845,12 @@ export type GetUserErrors = {
      */
     500: Error;
     /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
     503: Error;
@@ -872,6 +897,10 @@ export type GetUserTweetsData = {
 
 export type GetUserTweetsErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -891,6 +920,12 @@ export type GetUserTweetsErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -938,6 +973,10 @@ export type GetFollowersData = {
 
 export type GetFollowersErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -961,6 +1000,12 @@ export type GetFollowersErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1008,6 +1053,10 @@ export type GetFollowerIdsData = {
 
 export type GetFollowerIdsErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1031,6 +1080,12 @@ export type GetFollowerIdsErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1078,6 +1133,10 @@ export type GetFollowingData = {
 
 export type GetFollowingErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1101,6 +1160,12 @@ export type GetFollowingErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1176,6 +1241,12 @@ export type GetUserMentionsErrors = {
      */
     500: Error;
     /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
     503: Error;
@@ -1246,6 +1317,12 @@ export type SearchTweetsErrors = {
      */
     500: Error;
     /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
     503: Error;
@@ -1257,7 +1334,7 @@ export type SearchTweetsResponses = {
     /**
      * OK
      */
-    200: TweetPage;
+    200: SearchPage;
 };
 
 export type SearchTweetsResponse = SearchTweetsResponses[keyof SearchTweetsResponses];
@@ -1334,6 +1411,10 @@ export type GetTweetData = {
 
 export type GetTweetErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1353,6 +1434,12 @@ export type GetTweetErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1399,6 +1486,10 @@ export type GetThreadData = {
 
 export type GetThreadErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1418,6 +1509,12 @@ export type GetThreadErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1464,6 +1561,10 @@ export type GetRepliesData = {
 
 export type GetRepliesErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1483,6 +1584,12 @@ export type GetRepliesErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1530,6 +1637,10 @@ export type GetQuotesData = {
 
 export type GetQuotesErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1549,6 +1660,12 @@ export type GetQuotesErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */
@@ -1596,6 +1713,10 @@ export type GetRetweetersData = {
 
 export type GetRetweetersErrors = {
     /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
      * Missing or invalid key. Free.
      */
     401: Error;
@@ -1615,6 +1736,12 @@ export type GetRetweetersErrors = {
      * A fault on our side. Free. Quote `request_id` if it persists.
      */
     500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
     /**
      * Upstream failure. Free. Retry after `Retry-After` seconds.
      */

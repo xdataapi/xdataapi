@@ -221,7 +221,8 @@ export const getUserMentions = <ThrowOnError extends boolean = false>(options: O
 /**
  * Advanced search
  *
- * 1 credit per tweet, or per profile with `product=People` (then `data` is a list of User).
+ * 1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
+ * list of User).
  * `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
  * `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
  * `product_unavailable` and nothing is charged. `Latest` is always available.
