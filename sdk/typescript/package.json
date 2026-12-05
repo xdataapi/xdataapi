@@ -1,6 +1,6 @@
 {
   "name": "xdataapi",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "TypeScript client for the xdataapi.io API: read-only X (Twitter) profiles, tweets, threads, search.",
   "license": "MIT",
   "type": "module",
