@@ -125,25 +125,15 @@ class XdataapiClient:
         return {k: v for k, v in (params or {}).items() if v is not None}
 
     def get(self, path: str, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
-        client = self._client
-        if client is None:
-            with httpx.Client(timeout=self.timeout) as fresh:
-                return self._handle(
-                    fresh.get(f"{self.base_url}{path}", params=self._clean(params), headers=self._headers)
-                )
-        return self._handle(
-            client.get(f"{self.base_url}{path}", params=self._clean(params), headers=self._headers)
-        )
+        url, query = f"{self.base_url}{path}", self._clean(params)
+        if self._client is not None:
+            return self._handle(self._client.get(url, params=query, headers=self._headers))
+        with httpx.Client(timeout=self.timeout) as fresh:
+            return self._handle(fresh.get(url, params=query, headers=self._headers))
 
     async def aget(self, path: str, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
-        client = self._async_client
-        if client is None:
-            async with httpx.AsyncClient(timeout=self.timeout) as fresh:
-                return self._handle(
-                    await fresh.get(
-                        f"{self.base_url}{path}", params=self._clean(params), headers=self._headers
-                    )
-                )
-        return self._handle(
-            await client.get(f"{self.base_url}{path}", params=self._clean(params), headers=self._headers)
-        )
+        url, query = f"{self.base_url}{path}", self._clean(params)
+        if self._async_client is not None:
+            return self._handle(await self._async_client.get(url, params=query, headers=self._headers))
+        async with httpx.AsyncClient(timeout=self.timeout) as fresh:
+            return self._handle(await fresh.get(url, params=query, headers=self._headers))

@@ -117,7 +117,7 @@ Failures are free. Read `error.code` and act on it:
 | `no_credits` | the balance is empty | stop and tell the user to top up at https://xdataapi.io/dashboard |
 | `not_found` | no such account or post, or it is private | say so; do not retry |
 | `product_unavailable` | X refused this search product | retry once with `product=Latest` |
-| `too_many_requests` | the per-key rate limit | wait, then retry once |
+| `rate_limited` | the rate limit of the account (all its keys share it) | wait, then retry once |
 | `invalid_key` | the key is unknown or revoked | stop; the user must fix the key |
 
 A 403 on `get_followers`, `get_following` or `get_retweeters` means the reading account X gave us

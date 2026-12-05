@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Literal, Sequence
+from typing import Any, ClassVar, Literal, Sequence
 from urllib.parse import quote
 
 from langchain_core.callbacks import AsyncCallbackManagerForToolRun, CallbackManagerForToolRun
@@ -162,21 +162,29 @@ class _IdPageArgs(_PageArgs):
     count: int | None = _count(200, 200)
 
 
-class GetUserTweets(_Base):
+class _UserPage(_Base):
+    """A page of one user's list, /v1/users/{user}/<suffix>, with count and cursor."""
+
+    suffix: ClassVar[str]
+
+    def _call(
+        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return f"/v1/users/{_seg(_handle(user))}/{self.suffix}", {
+            "count": self.client.cap(count),
+            "cursor": cursor,
+            "fresh": fresh,
+        }
+
+
+class GetUserTweets(_UserPage):
     name: str = "x_get_user_tweets"
     description: str = (
         "Latest posts of one X user, newest first. Pages with next_cursor. Costs 1 credit per post."
     )
     args_schema: type[BaseModel] = _PageArgs
 
-    def _call(
-        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
-    ) -> tuple[str, dict[str, Any] | None]:
-        return f"/v1/users/{_seg(_handle(user))}/tweets", {
-            "count": self.client.cap(count),
-            "cursor": cursor,
-            "fresh": fresh,
-        }
+    suffix: ClassVar[str] = "tweets"
 
 
 class _UsersTweetsArgs(BaseModel):
@@ -211,7 +219,7 @@ class GetUsersTweets(_Base):
         return "/v1/users/tweets/batch", {"ids": ",".join(clean), "count": per_user, "fresh": fresh}
 
 
-class GetFollowers(_Base):
+class GetFollowers(_UserPage):
     name: str = "x_get_followers"
     description: str = (
         "Followers of an X user, as full profiles. Costs 0.1 credit per profile. "
@@ -219,17 +227,10 @@ class GetFollowers(_Base):
     )
     args_schema: type[BaseModel] = _ProfilePageArgs
 
-    def _call(
-        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
-    ) -> tuple[str, dict[str, Any] | None]:
-        return f"/v1/users/{_seg(_handle(user))}/followers", {
-            "count": self.client.cap(count),
-            "cursor": cursor,
-            "fresh": fresh,
-        }
+    suffix: ClassVar[str] = "followers"
 
 
-class GetFollowerIds(_Base):
+class GetFollowerIds(_UserPage):
     name: str = "x_get_follower_ids"
     description: str = (
         "Numeric ids of an X user's followers, without the profiles. Costs 0.02 credit per id, "
@@ -237,17 +238,10 @@ class GetFollowerIds(_Base):
     )
     args_schema: type[BaseModel] = _IdPageArgs
 
-    def _call(
-        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
-    ) -> tuple[str, dict[str, Any] | None]:
-        return f"/v1/users/{_seg(_handle(user))}/followers/ids", {
-            "count": self.client.cap(count),
-            "cursor": cursor,
-            "fresh": fresh,
-        }
+    suffix: ClassVar[str] = "followers/ids"
 
 
-class GetFollowing(_Base):
+class GetFollowing(_UserPage):
     name: str = "x_get_following"
     description: str = (
         "Accounts an X user follows. Costs 0.1 credit per profile. Some accounts refuse this read; "
@@ -255,14 +249,7 @@ class GetFollowing(_Base):
     )
     args_schema: type[BaseModel] = _ProfilePageArgs
 
-    def _call(
-        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
-    ) -> tuple[str, dict[str, Any] | None]:
-        return f"/v1/users/{_seg(_handle(user))}/following", {
-            "count": self.client.cap(count),
-            "cursor": cursor,
-            "fresh": fresh,
-        }
+    suffix: ClassVar[str] = "following"
 
 
 class _TypeaheadArgs(BaseModel):
@@ -296,7 +283,7 @@ class _MentionsArgs(_PageArgs):
     count: int | None = _count(20, 50)
 
 
-class GetUserMentions(_Base):
+class GetUserMentions(_UserPage):
     name: str = "x_get_user_mentions"
     description: str = (
         "Posts that mention an X user, newest first; the user's own posts are not in it. Pages with "
@@ -304,14 +291,7 @@ class GetUserMentions(_Base):
     )
     args_schema: type[BaseModel] = _MentionsArgs
 
-    def _call(
-        self, user: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
-    ) -> tuple[str, dict[str, Any] | None]:
-        return f"/v1/users/{_seg(_handle(user))}/mentions", {
-            "count": self.client.cap(count),
-            "cursor": cursor,
-            "fresh": fresh,
-        }
+    suffix: ClassVar[str] = "mentions"
 
 
 # --- tweets --------------------------------------------------------------

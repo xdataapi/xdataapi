@@ -98,6 +98,10 @@ class XdataapiToolSpec(BaseToolSpec):
     ) -> None:
         self.client = XdataapiClient(api_key, max_results=max_results, **client_kwargs)
 
+    def _page(self, path: str, count: Optional[int], cursor: Optional[str]) -> dict:
+        """One page of a list, its size capped by max_results. Not a tool."""
+        return self.client.get(path, {"count": self.client.cap(count), "cursor": cursor})
+
     # --- tweets ----------------------------------------------------------
 
     def search_tweets(
@@ -179,9 +183,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/tweets/{_seg(id)}/quotes", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/tweets/{_seg(id)}/quotes", count, cursor)
 
     @_repairable
     def get_retweeters(self, id: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
@@ -194,9 +196,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/tweets/{_seg(id)}/retweeters", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/tweets/{_seg(id)}/retweeters", count, cursor)
 
     # --- users -----------------------------------------------------------
 
@@ -229,9 +229,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/users/{_seg(_handle(user))}/mentions", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/users/{_seg(_handle(user))}/mentions", count, cursor)
 
     @_repairable
     def get_user(self, handle: Optional[str] = None, id: Optional[str] = None) -> dict:
@@ -282,9 +280,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 100. Default 20; send 100 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/users/{_seg(_handle(user))}/tweets", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/users/{_seg(_handle(user))}/tweets", count, cursor)
 
     def get_users_tweets(self, ids: List[str], count: Optional[int] = None) -> dict:
         """Read the latest posts of up to 50 X users in ONE call, by user id.
@@ -320,9 +316,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/users/{_seg(_handle(user))}/followers", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/users/{_seg(_handle(user))}/followers", count, cursor)
 
     @_repairable
     def get_follower_ids(
@@ -337,10 +331,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 200. Default 200; send 200 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/users/{_seg(_handle(user))}/followers/ids",
-            {"count": self.client.cap(count), "cursor": cursor},
-        )
+        return self._page(f"/v1/users/{_seg(_handle(user))}/followers/ids", count, cursor)
 
     @_repairable
     def get_following(self, user: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
@@ -353,9 +344,7 @@ class XdataapiToolSpec(BaseToolSpec):
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
         """
-        return self.client.get(
-            f"/v1/users/{_seg(_handle(user))}/following", {"count": self.client.cap(count), "cursor": cursor}
-        )
+        return self._page(f"/v1/users/{_seg(_handle(user))}/following", count, cursor)
 
     # --- account ---------------------------------------------------------
 
