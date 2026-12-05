@@ -61,6 +61,11 @@ info:
     answer is `429` `rate_limited` with `Retry-After`, which can be minutes, and
     nothing is charged. Cache hits and typeahead do not count.
 
+    The next pages of one search come from the account of our pool that served the
+    page before, and that account reads a limited number of search pages in one hour.
+    At that limit the next page gets `429` `rate_limited` with `Retry-After` (at most
+    30 minutes), and nothing is charged. Send the same cursor again after the wait.
+
     The keyless endpoints — `GET /`, `/status`, `/healthz` and `/openapi.yaml` — carry
     the same two headers under a separate policy named `public`: 10 requests per second
     per address. That is far above any real caller and exists to stop a loop, not to
