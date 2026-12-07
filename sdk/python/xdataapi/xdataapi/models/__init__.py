@@ -40,6 +40,7 @@ from .user_page import UserPage
 from .user_parody_label import UserParodyLabel
 from .user_response import UserResponse
 from .user_timeline import UserTimeline
+from .user_timeline_reason import UserTimelineReason
 from .user_verified_type import UserVerifiedType
 
 __all__ = (
@@ -83,5 +84,6 @@ __all__ = (
     "UserParodyLabel",
     "UserResponse",
     "UserTimeline",
+    "UserTimelineReason",
     "UserVerifiedType",
 )

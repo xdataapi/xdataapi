@@ -424,8 +424,19 @@ components:
       required: [user_id, tweets]
       properties:
         user_id: { type: string, description: The user id from the request. }
-        tweets: { type: array, items: { $ref: "#/components/schemas/Tweet" }, description: "Newest first. Empty when the user has no public tweets." }
+        tweets: { type: array, items: { $ref: "#/components/schemas/Tweet" }, description: "Newest first. Empty when the user has no public tweets: then `reason` says why, when it is known." }
         next_cursor: { type: string, description: "Send it to `/v1/users/{user}/tweets` as `cursor` to read on. Not there on the last page." }
+        reason:
+          type: string
+          enum: [protected, withheld, age_restricted, no_public_tweets, suspended, deactivated, nonexistent, unavailable, not_found]
+          description: |
+            Only there when `tweets` is empty and the cause is known. It comes from the profile of the user, and it
+            is free. `protected`: only approved followers see the tweets. `withheld`: X shows its own notice in
+            place of the profile. `age_restricted`: X hides the account from a logged-out reader. When more than
+            one is true, the first of these three is given. `no_public_tweets`: the account is public, and X returned
+            no tweets for this list (the tweet count in the profile can still be above 0). `suspended`, `deactivated`, `nonexistent`, `unavailable`: the account is not there, as the
+            `reason` of a profile `not_found`; `not_found` when X names no reason. Not there when the profile could
+            not be read.
     TimelineBatch:
       allOf:
         - $ref: "#/components/schemas/BatchMeta"
@@ -723,9 +734,10 @@ paths:
         The newest tweets of up to 50 users in one call, by numeric user id: `count` tweets for each user (1 to
         20, default 3). Newest first, retweets included, a pinned tweet in its place by date, as on
         `/v1/users/{user}/tweets`. 1 credit per tweet returned. A user with no public tweets is an entry with an
-        empty `tweets` list and costs nothing; the profile (`/v1/users/batch`) tells you if the account is
-        protected or suspended. A user that could not be read is in `errors` and costs nothing. Duplicates are
-        folded. Results in input order.
+        empty `tweets` list and costs nothing. Such an entry has `reason` with the cause: for example `protected`,
+        `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`, the
+        profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in `errors`
+        and costs nothing. Duplicates are folded. Results in input order.
         The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
         Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
         When the balance covers only part of the list, the tail comes back as `no_credits` and is not fetched.

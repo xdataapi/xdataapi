@@ -324,13 +324,24 @@ export type UserTimeline = {
      */
     user_id: string;
     /**
-     * Newest first. Empty when the user has no public tweets.
+     * Newest first. Empty when the user has no public tweets: then `reason` says why, when it is known.
      */
     tweets: Array<Tweet>;
     /**
      * Send it to `/v1/users/{user}/tweets` as `cursor` to read on. Not there on the last page.
      */
     next_cursor?: string;
+    /**
+     * Only there when `tweets` is empty and the cause is known. It comes from the profile of the user, and it
+     * is free. `protected`: only approved followers see the tweets. `withheld`: X shows its own notice in
+     * place of the profile. `age_restricted`: X hides the account from a logged-out reader. When more than
+     * one is true, the first of these three is given. `no_public_tweets`: the account is public, and X returned
+     * no tweets for this list (the tweet count in the profile can still be above 0). `suspended`, `deactivated`, `nonexistent`, `unavailable`: the account is not there, as the
+     * `reason` of a profile `not_found`; `not_found` when X names no reason. Not there when the profile could
+     * not be read.
+     *
+     */
+    reason?: 'protected' | 'withheld' | 'age_restricted' | 'no_public_tweets' | 'suspended' | 'deactivated' | 'nonexistent' | 'unavailable' | 'not_found';
 };
 
 export type TimelineBatch = BatchMeta & {

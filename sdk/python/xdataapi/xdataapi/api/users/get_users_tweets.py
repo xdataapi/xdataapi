@@ -128,10 +128,13 @@ def sync_detailed(
     20, default 3). Newest first, retweets included, a pinned tweet in its place by date, as on
     `/v1/users/{user}/tweets`. 1 credit per tweet returned. A user with no public tweets is an entry
     with an
-    empty `tweets` list and costs nothing; the profile (`/v1/users/batch`) tells you if the account is
-    protected or suspended. A user that could not be read is in `errors` and costs nothing. Duplicates
-    are
-    folded. Results in input order.
+    empty `tweets` list and costs nothing. Such an entry has `reason` with the cause: for example
+    `protected`,
+    `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`,
+    the
+    profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
+    `errors`
+    and costs nothing. Duplicates are folded. Results in input order.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
@@ -175,10 +178,13 @@ def sync(
     20, default 3). Newest first, retweets included, a pinned tweet in its place by date, as on
     `/v1/users/{user}/tweets`. 1 credit per tweet returned. A user with no public tweets is an entry
     with an
-    empty `tweets` list and costs nothing; the profile (`/v1/users/batch`) tells you if the account is
-    protected or suspended. A user that could not be read is in `errors` and costs nothing. Duplicates
-    are
-    folded. Results in input order.
+    empty `tweets` list and costs nothing. Such an entry has `reason` with the cause: for example
+    `protected`,
+    `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`,
+    the
+    profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
+    `errors`
+    and costs nothing. Duplicates are folded. Results in input order.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
@@ -217,10 +223,13 @@ async def asyncio_detailed(
     20, default 3). Newest first, retweets included, a pinned tweet in its place by date, as on
     `/v1/users/{user}/tweets`. 1 credit per tweet returned. A user with no public tweets is an entry
     with an
-    empty `tweets` list and costs nothing; the profile (`/v1/users/batch`) tells you if the account is
-    protected or suspended. A user that could not be read is in `errors` and costs nothing. Duplicates
-    are
-    folded. Results in input order.
+    empty `tweets` list and costs nothing. Such an entry has `reason` with the cause: for example
+    `protected`,
+    `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`,
+    the
+    profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
+    `errors`
+    and costs nothing. Duplicates are folded. Results in input order.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
@@ -262,10 +271,13 @@ async def asyncio(
     20, default 3). Newest first, retweets included, a pinned tweet in its place by date, as on
     `/v1/users/{user}/tweets`. 1 credit per tweet returned. A user with no public tweets is an entry
     with an
-    empty `tweets` list and costs nothing; the profile (`/v1/users/batch`) tells you if the account is
-    protected or suspended. A user that could not be read is in `errors` and costs nothing. Duplicates
-    are
-    folded. Results in input order.
+    empty `tweets` list and costs nothing. Such an entry has `reason` with the cause: for example
+    `protected`,
+    `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`,
+    the
+    profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
+    `errors`
+    and costs nothing. Duplicates are folded. Results in input order.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
