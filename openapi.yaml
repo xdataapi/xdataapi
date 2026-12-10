@@ -146,6 +146,14 @@ components:
       description: |
         Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
         `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+    replies:
+      name: replies
+      in: query
+      schema: { type: boolean, default: false }
+      description: |
+        `false`: the Posts tab of the profile, with no replies. `true`: the Replies tab, the tweets, retweets and
+        replies of the user. Only tweets by the user come back; a reply names the tweet it answers in
+        `in_reply_to_id`. Send the same value with the `cursor` of a page.
   schemas:
     User:
       type: object
@@ -740,8 +748,10 @@ paths:
         `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`, the
         profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in `errors`
         and costs nothing. Duplicates are folded. Results in input order.
-        The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
-        Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+        Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+        The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+        `replies` value.
+        Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
         When the balance covers only part of the list, the tail comes back as `no_credits` and is not fetched.
         The limit counts `count` tweets for each user.
       parameters:
@@ -756,6 +766,7 @@ paths:
               properties:
                 ids: { type: array, minItems: 1, maxItems: 50, items: { type: string, pattern: "^[0-9]{1,19}$" }, example: ["783214", "813286"] }
                 count: { type: integer, minimum: 1, maximum: 20, default: 3, description: Tweets for each user. }
+                replies: { type: boolean, default: false, description: "true: the tweets and the replies of each user (the Replies tab). Only tweets by the user." }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TimelineBatch" } } } }
         "400": { $ref: "#/components/responses/BadRequest", description: Bad list or bad count. }
@@ -841,10 +852,14 @@ paths:
       operationId: getUserTweets
       tags: [users]
       summary: Latest tweets of a user
-      description: Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a numeric id or a handle.
+      description: |
+        Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a
+        numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies of
+        the user.
       parameters:
         - { name: user, in: path, required: true, schema: { type: string } }
         - { name: count, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { $ref: "#/components/parameters/replies" }
         - { $ref: "#/components/parameters/cursor" }
         - { $ref: "#/components/parameters/fresh" }
       responses:
