@@ -132,7 +132,7 @@ if isinstance(profile, Error):
 | 404 | `not_found` | The user or tweet is not there. For a profile, `error.reason` tells why. |
 | 429 | `rate_limited` | Wait for the number of seconds in the `retry-after` header. |
 | 503 | `busy`, `upstream_rate_limited`, `upstream_error`, `no_account`, `query_id_stale` | Try again after `retry-after` seconds. |
-| 502 | `upstream_error`, `query_id_stale`, `request_rejected` | X changed something on its side. Try again one time. |
+| 502 | `upstream_error`, `request_rejected` | X changed something on its side. Try again one time. |
 | 500 | `internal` | Send the `request_id` to hello@xdataapi.io. |
 
 All codes: https://xdataapi.io/docs/errors
