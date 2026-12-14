@@ -62,7 +62,7 @@ info:
     nothing is charged. Cache hits and typeahead do not count.
 
     Search uses a smaller part of the pool: only some of its accounts serve search, each
-    for a limited number of searches in one hour. One account can make at most 75% of
+    for a limited number of searches in one hour. One account can make at most 90% of
     these searches in a sliding hour, less when other customers search at the same
     time. When two or more customers wait for search at the same time, 90% of these
     searches are shared between them by the amount each account has paid (the accounts
