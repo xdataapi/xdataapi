@@ -58,6 +58,15 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Res
         except (TypeError, ValueError, AttributeError, KeyError):
             pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
 
+    if response.status_code == 403:
+        try:
+            response_403 = Error.from_dict(response.json())
+
+            return response_403
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
     if response.status_code == 404:
         try:
             response_404 = Error.from_dict(response.json())

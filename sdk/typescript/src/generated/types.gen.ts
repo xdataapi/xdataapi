@@ -856,6 +856,10 @@ export type GetUserErrors = {
      */
     402: Error;
     /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
+    /**
      * No such object, or it is private. Free.
      */
     404: Error;
@@ -938,6 +942,10 @@ export type GetUserTweetsErrors = {
      * Balance is zero. Buy a pack. Free.
      */
     402: Error;
+    /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
     /**
      * No such object, or it is private. Free.
      */
