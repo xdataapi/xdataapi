@@ -58,15 +58,22 @@ and no card. In n8n add an **xdataapi API** credential and paste the key. The cr
 |---|---|---|
 | Get Balance | Credits left and the rate limit | free |
 
-Empty results and failed requests cost nothing. A repeated read inside the cache window costs half.
+Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
+Search, Get Mentions or Get Quotes requests in 24 hours are free, and each one after that costs 1 credit.
+A repeated read inside the cache window costs half.
 
 ## What the node does for you
 
 - **One item per result.** A search that returns 20 posts gives 20 n8n items, ready for the next node.
-- **Limit means limit.** Ask for 3 and the node asks the API for 3, not for a page of 50 you then throw
-  away. Every credit you spend is one you asked for.
+- **Limit means limit.** Ask for 3 and the node asks the API for 3, not for a full page you then throw
+  away. Every credit you spend is one you asked for. Get Thread and Get Replies are the exception: the API
+  takes no page size for them and sends the page X gives, so their last page can go past the limit.
 - **Return All** follows the cursor to the end, with a **Max Pages** stop (50 by default) so a runaway
-  flow cannot empty the balance.
+  flow cannot empty the balance. Each page is the largest the API gives for the read: 200 for followers,
+  follower IDs, following and reposters, 100 for posts, 50 for search, mentions and quotes. So 50 pages
+  of followers are up to 10,000 profiles.
+- **Include Replies** (Get Posts, Get Posts of Many) reads the Replies tab of the profile: the posts,
+  reposts and replies of the user. It is off by default, and then no replies come back.
 - **Include Response Metadata** adds `_meta` to every item with `credits_charged`, `balance_remaining`,
   `cache` and `next_cursor`, for flows that track spend.
 - **Skip Cache** is off by default. Turn it on only when the data must be seconds old; it costs double.

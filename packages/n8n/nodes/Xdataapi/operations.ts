@@ -20,6 +20,11 @@ export interface OperationSpec {
 	query?: (p: Params) => Record<string, string | number | boolean | undefined>;
 	/** Reads a page at a time and answers `next_cursor`. */
 	paged?: boolean;
+	/**
+	 * Largest `count` the API takes for this read: the `maximum` of its `count` in openapi.yaml.
+	 * Not set for a paged read with no `count` (thread, replies): the node sends no page size then.
+	 */
+	pageMax?: number;
 	/** Where the entities sit in the response body. */
 	collection: 'data' | 'single';
 	/** Shown in the field hints, so the cost is visible while building a flow. */
@@ -39,6 +44,8 @@ export interface Params {
 	userIds?: string;
 	/** Posts for each user in the posts batch. */
 	perUser?: number;
+	/** The Replies tab of a profile: posts, reposts and replies of the user. */
+	replies?: boolean;
 	user?: string;
 	count?: number;
 	cursor?: string;
@@ -86,8 +93,10 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			path: () => '/v1/tweets/search',
 			query: (p) => ({ q: p.q, product: p.product }),
 			paged: true,
+			pageMax: 50,
 			collection: 'data',
-			credits: '1 credit per post returned. An empty result is free.',
+			credits:
+				'1 credit per post returned. An empty result is free after the first pack; before it, 100 in 24 hours are free, then 1 credit each.',
 		},
 		{
 			name: 'get',
@@ -130,6 +139,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: 'Get the posts that quote a post, newest first',
 			path: (p) => `/v1/tweets/${paths.tweet(p)}/quotes`,
 			paged: true,
+			pageMax: 50,
 			collection: 'data',
 			credits: '1 credit per post.',
 		},
@@ -139,6 +149,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: 'Get the accounts that reposted a post',
 			path: (p) => `/v1/tweets/${paths.tweet(p)}/retweeters`,
 			paged: true,
+			pageMax: 200,
 			collection: 'data',
 			credits: '0.5 credit per profile. X refuses this to some reading accounts; a 403 is free.',
 		},
@@ -193,7 +204,9 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			displayName: 'Get Posts',
 			description: 'Get the latest posts of a user, newest first',
 			path: (p) => `/v1/users/${paths.user(p)}/tweets`,
+			query: (p) => ({ replies: p.replies || undefined }),
 			paged: true,
+			pageMax: 100,
 			collection: 'data',
 			credits: '1 credit per post.',
 		},
@@ -203,6 +216,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: "Get the posts that mention a user, newest first, without the user's own posts",
 			path: (p) => `/v1/users/${paths.user(p)}/mentions`,
 			paged: true,
+			pageMax: 50,
 			collection: 'data',
 			credits: '1 credit per post.',
 		},
@@ -212,7 +226,11 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description:
 				'Get the latest posts of up to 50 users in one request by numeric user ID, one item per user',
 			path: () => '/v1/users/tweets/batch',
-			query: (p) => ({ ids: cleanList(p.userIds ?? '', false), count: p.perUser }),
+			query: (p) => ({
+				ids: cleanList(p.userIds ?? '', false),
+				count: p.perUser,
+				replies: p.replies || undefined,
+			}),
 			collection: 'data',
 			credits: '1 credit per post. A user with no public posts costs nothing.',
 		},
@@ -222,6 +240,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: 'Get the followers of a user, as full profiles',
 			path: (p) => `/v1/users/${paths.user(p)}/followers`,
 			paged: true,
+			pageMax: 200,
 			collection: 'data',
 			credits: '0.1 credit per profile. X refuses this to some reading accounts; a 403 is free.',
 		},
@@ -231,6 +250,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: 'Get follower ids without the profiles, five times cheaper',
 			path: (p) => `/v1/users/${paths.user(p)}/followers/ids`,
 			paged: true,
+			pageMax: 200,
 			collection: 'data',
 			credits: '0.02 credit per id.',
 		},
@@ -240,6 +260,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			description: 'Get the accounts a user follows',
 			path: (p) => `/v1/users/${paths.user(p)}/following`,
 			paged: true,
+			pageMax: 200,
 			collection: 'data',
 			credits: '0.1 credit per profile. X refuses this to some reading accounts; a 403 is free.',
 		},
@@ -262,10 +283,10 @@ export function findOperation(resource: string, operation: string): OperationSpe
 	return found;
 }
 
-/** The API serves at most 50 per page, whatever the caller asks for. */
-export const MAX_PAGE = 50;
-
-/** A page size that neither over-fetches nor wastes a round trip. */
-export function pageSize(remaining: number): number {
-	return Math.max(1, Math.min(MAX_PAGE, remaining));
+/**
+ * A page size that neither over-fetches nor wastes a round trip: what is still wanted, at most the
+ * largest page of the read (OperationSpec.pageMax). The API cuts a larger count to its maximum.
+ */
+export function pageSize(remaining: number, pageMax: number): number {
+	return Math.max(1, Math.min(pageMax, remaining));
 }

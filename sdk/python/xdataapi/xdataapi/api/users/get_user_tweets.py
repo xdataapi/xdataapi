@@ -15,6 +15,7 @@ def _get_kwargs(
     user: str,
     *,
     count: int | Unset = 20,
+    replies: bool | Unset = False,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> dict[str, Any]:
@@ -22,6 +23,8 @@ def _get_kwargs(
     params: dict[str, Any] = {}
 
     params["count"] = count
+
+    params["replies"] = replies
 
     params["cursor"] = cursor
 
@@ -138,17 +141,22 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
+    replies: bool | Unset = False,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Response[Error | TweetPage]:
     """Latest tweets of a user
 
      Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user`
-    is a numeric id or a handle.
+    is a
+    numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
+    of
+    the user.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
+        replies (bool | Unset):  Default: False.
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -163,6 +171,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         user=user,
         count=count,
+        replies=replies,
         cursor=cursor,
         fresh=fresh,
     )
@@ -179,17 +188,22 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
+    replies: bool | Unset = False,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Error | TweetPage | None:
     """Latest tweets of a user
 
      Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user`
-    is a numeric id or a handle.
+    is a
+    numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
+    of
+    the user.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
+        replies (bool | Unset):  Default: False.
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -205,6 +219,7 @@ def sync(
         user=user,
         client=client,
         count=count,
+        replies=replies,
         cursor=cursor,
         fresh=fresh,
     ).parsed
@@ -215,17 +230,22 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
+    replies: bool | Unset = False,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Response[Error | TweetPage]:
     """Latest tweets of a user
 
      Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user`
-    is a numeric id or a handle.
+    is a
+    numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
+    of
+    the user.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
+        replies (bool | Unset):  Default: False.
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -240,6 +260,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         user=user,
         count=count,
+        replies=replies,
         cursor=cursor,
         fresh=fresh,
     )
@@ -254,17 +275,22 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
+    replies: bool | Unset = False,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Error | TweetPage | None:
     """Latest tweets of a user
 
      Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user`
-    is a numeric id or a handle.
+    is a
+    numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
+    of
+    the user.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
+        replies (bool | Unset):  Default: False.
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -281,6 +307,7 @@ async def asyncio(
             user=user,
             client=client,
             count=count,
+            replies=replies,
             cursor=cursor,
             fresh=fresh,
         )

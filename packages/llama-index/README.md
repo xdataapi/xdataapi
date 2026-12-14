@@ -48,8 +48,8 @@ XdataapiToolSpec().search_tweets(q="from:vercel since:2026-09-01", count=10)
 | `typeahead_users` | Up to about 10 accounts whose handle or name starts with a text | 1 per call |
 | `get_user` | One profile, by `handle` or by numeric user `id` | 1 |
 | `get_users` | Up to 100 profiles in one call, by `handles` or by `ids` | 1 per profile |
-| `get_user_tweets` | Latest posts of a user | 1 per post |
-| `get_users_tweets` | Latest posts of up to 50 users in one call, by `ids` | 1 per post |
+| `get_user_tweets` | Latest posts of a user; with `replies=True`, also the replies | 1 per post |
+| `get_users_tweets` | Latest posts of up to 50 users in one call, by `ids`; `replies=True` as above | 1 per post |
 | `get_user_mentions` | Posts that mention a user | 1 per post |
 | `get_tweet` | One post | 1 |
 | `get_tweets` | Up to 100 posts in one call | 1 per post |
@@ -62,7 +62,10 @@ XdataapiToolSpec().search_tweets(q="from:vercel since:2026-09-01", count=10)
 | `get_following` | Accounts a user follows | 0.1 per profile |
 | `get_balance` | Credits left and rate limit | free |
 
-Empty results and failed requests cost nothing. A repeated read inside the cache window costs half.
+Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
+`search_tweets`, `get_user_mentions` or `get_quotes` calls in 24 hours are free, and each one after that
+costs 1 credit. A repeated read inside the cache window costs half. Every tool except `get_balance` takes
+`fresh=True`: it skips the cache, and a post or profile that had a cached copy costs double.
 Every response carries `credits_charged` and `balance_remaining`, so the model can watch the budget
 and stop on its own.
 

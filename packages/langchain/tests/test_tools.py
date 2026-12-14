@@ -11,6 +11,7 @@ from langchain_xdataapi import (
     GetUserMentions,
     GetUsers,
     GetUsersTweets,
+    GetUserTweets,
     SearchTweets,
     TypeaheadUsers,
     XdataapiAuthError,
@@ -281,3 +282,37 @@ def test_mentions_path_and_count():
     route = respx.get(f"{BASE}/v1/users/vercel/mentions").mock(return_value=httpx.Response(200, json={"data": []}))
     GetUserMentions(client=client()).invoke({"user": "@vercel", "count": 50})
     assert route.calls.last.request.url.params["count"] == "50"
+
+
+@respx.mock
+def test_user_tweets_send_replies_only_when_asked():
+    route = respx.get(f"{BASE}/v1/users/x/tweets").mock(return_value=httpx.Response(200, json={"data": []}))
+    GetUserTweets(client=client()).invoke({"user": "x"})
+    assert "replies" not in route.calls.last.request.url.params
+    # The API asks for the same value with the cursor of the next page.
+    GetUserTweets(client=client()).invoke({"user": "@x", "replies": True, "cursor": "c1", "count": 100})
+    params = route.calls.last.request.url.params
+    assert params["replies"] == "true"
+    assert params["cursor"] == "c1"
+    assert params["count"] == "100"
+
+
+@respx.mock
+def test_users_tweets_batch_sends_replies_only_when_asked():
+    route = respx.get(f"{BASE}/v1/users/tweets/batch").mock(return_value=httpx.Response(200, json={"data": []}))
+    GetUsersTweets(client=client()).invoke({"ids": ["813286"]})
+    assert "replies" not in route.calls.last.request.url.params
+    GetUsersTweets(client=client()).invoke({"ids": ["813286"], "replies": True})
+    params = route.calls.last.request.url.params
+    assert params["replies"] == "true"
+    assert params["count"] == "3"
+
+
+def test_only_the_timeline_tools_take_replies():
+    tools = XdataapiToolkit.from_api_key("xd_live_test").get_tools()
+    assert sorted(t.name for t in tools if "replies" in t.args) == ["x_get_user_tweets", "x_get_users_tweets"]
+
+
+def test_search_says_that_only_100_empty_results_a_day_are_free_before_the_first_pack():
+    text = SearchTweets(client=client()).description
+    assert "An empty result is free after the first pack; before it, 100 in 24 hours are free" in text

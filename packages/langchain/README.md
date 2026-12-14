@@ -49,8 +49,8 @@ print(search.invoke({"q": "from:vercel since:2026-09-01", "count": 10}))
 | `x_typeahead_users` | Up to about 10 accounts whose handle or name starts with a text | 1 per call |
 | `x_get_user` | One profile, by `handle` or by numeric user `id` | 1 |
 | `x_get_users` | Up to 100 profiles in one call, by `handles` or by `ids` | 1 per profile |
-| `x_get_user_tweets` | Latest posts of a user | 1 per post |
-| `x_get_users_tweets` | Latest posts of up to 50 users in one call, by `ids` | 1 per post |
+| `x_get_user_tweets` | Latest posts of a user; with `replies=True`, also the replies | 1 per post |
+| `x_get_users_tweets` | Latest posts of up to 50 users in one call, by `ids`; `replies=True` as above | 1 per post |
 | `x_get_user_mentions` | Posts that mention a user | 1 per post |
 | `x_get_tweet` | One post | 1 |
 | `x_get_tweets` | Up to 100 posts in one call | 1 per post |
@@ -63,8 +63,9 @@ print(search.invoke({"q": "from:vercel since:2026-09-01", "count": 10}))
 | `x_get_following` | Accounts a user follows | 0.1 per profile |
 | `x_get_balance` | Credits left and rate limit | free |
 
-Empty results and failed requests cost nothing (before the first pack, 100 empty searches in 24 hours are free,
-then 1 credit each). A repeated read inside the cache window costs half.
+Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
+`x_search_tweets`, `x_get_user_mentions` or `x_get_quotes` calls in 24 hours are free, and each one after that
+costs 1 credit. A repeated read inside the cache window costs half.
 Every response carries `credits_charged` and `balance_remaining`, so the model can see the budget shrink
 and stop on its own.
 

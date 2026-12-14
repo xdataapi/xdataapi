@@ -197,3 +197,91 @@ def test_mentions_path_and_count():
     route = respx.get(f"{BASE}/v1/users/vercel/mentions").mock(return_value=httpx.Response(200, json={"data": []}))
     spec().get_user_mentions("@vercel", count=50)
     assert route.calls.last.request.url.params["count"] == "50"
+
+
+def test_every_tool_fits_the_function_calling_limit():
+    # LlamaIndex refuses a tool description over 1024 characters when it builds the
+    # function-calling schema, so a long docstring would break the tool for every model.
+    for tool in spec().to_tool_list():
+        schema = tool.metadata.to_openai_tool()
+        assert len(tool.metadata.description) <= 1024, tool.metadata.name
+        assert schema["function"]["name"] == tool.metadata.name
+
+
+# One valid call of each read tool. get_balance takes no arguments and has no cache.
+READS = {
+    "search_tweets": {"q": "hello"},
+    "typeahead_users": {"q": "ver"},
+    "get_user": {"handle": "vercel"},
+    "get_users": {"handles": ["vercel"]},
+    "get_user_tweets": {"user": "vercel"},
+    "get_users_tweets": {"ids": ["783214"]},
+    "get_user_mentions": {"user": "vercel"},
+    "get_tweet": {"id": "20"},
+    "get_tweets": {"ids": ["20"]},
+    "get_thread": {"id": "20"},
+    "get_replies": {"id": "20"},
+    "get_quotes": {"id": "20"},
+    "get_retweeters": {"id": "20"},
+    "get_followers": {"user": "vercel"},
+    "get_follower_ids": {"user": "vercel"},
+    "get_following": {"user": "vercel"},
+}
+
+
+def test_every_read_tool_takes_fresh():
+    assert set(READS) == set(XdataapiToolSpec.spec_functions) - {"get_balance"}
+    for tool in spec().to_tool_list():
+        properties = tool.metadata.get_parameters_dict()["properties"]
+        assert ("fresh" in properties) == (tool.metadata.name != "get_balance"), tool.metadata.name
+
+
+@respx.mock
+def test_fresh_is_sent_only_when_the_model_asks_for_it():
+    route = respx.route(method="GET", host="api.xdataapi.io").mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    s = spec()
+    for name, kwargs in READS.items():
+        getattr(s, name)(**kwargs)
+        assert "fresh" not in route.calls.last.request.url.params, name
+        getattr(s, name)(**kwargs, fresh=True)
+        assert route.calls.last.request.url.params["fresh"] == "true", name
+    s.get_user(id="783214", fresh=True)
+    assert route.calls.last.request.url.path == "/v1/users/id/783214"
+    assert route.calls.last.request.url.params["fresh"] == "true"
+    s.get_users(ids=["783214"], fresh=True)
+    assert route.calls.last.request.url.params["fresh"] == "true"
+
+
+def test_only_the_timeline_tools_take_replies():
+    takes = {
+        t.metadata.name
+        for t in spec().to_tool_list()
+        if "replies" in t.metadata.get_parameters_dict()["properties"]
+    }
+    assert takes == {"get_user_tweets", "get_users_tweets"}
+
+
+@respx.mock
+def test_replies_is_sent_only_when_the_model_asks_for_it():
+    one = respx.get(f"{BASE}/v1/users/vercel/tweets").mock(return_value=httpx.Response(200, json={"data": []}))
+    many = respx.get(f"{BASE}/v1/users/tweets/batch").mock(return_value=httpx.Response(200, json={"data": []}))
+    s = spec()
+    s.get_user_tweets("@vercel")
+    assert "replies" not in one.calls.last.request.url.params
+    s.get_user_tweets("@vercel", replies=True, cursor="c1")
+    params = one.calls.last.request.url.params
+    assert params["replies"] == "true" and params["cursor"] == "c1"
+    s.get_users_tweets(ids=["783214"])
+    assert "replies" not in many.calls.last.request.url.params
+    s.get_users_tweets(ids=["783214"], replies=True)
+    assert many.calls.last.request.url.params["replies"] == "true"
+
+
+def test_search_says_what_an_empty_result_costs():
+    # openapi.yaml: before the first pack, only 100 empty search calls in 24 hours are free.
+    (search,) = [t for t in spec().to_tool_list() if t.metadata.name == "search_tweets"]
+    text = search.metadata.description
+    assert "after the first pack" in text
+    assert "100 in 24 hours are free, then 1 credit each" in text

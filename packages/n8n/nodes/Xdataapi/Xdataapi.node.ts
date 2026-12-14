@@ -8,7 +8,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
-import { MAX_PAGE, OPERATIONS, findOperation, pageSize, type Params } from './operations';
+import { OPERATIONS, findOperation, pageSize, type Params } from './operations';
 
 const BASE_URL = 'https://api.xdataapi.io';
 
@@ -176,6 +176,15 @@ export class Xdataapi implements INodeType {
 				displayOptions: { show: { resource: ['user'], operation: userOperations } },
 			},
 			{
+				displayName: 'Include Replies',
+				name: 'replies',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to read the Replies tab of the profile: the posts, reposts and replies of the user. Only posts by the user come back. Off: the Posts tab, with no replies.',
+				displayOptions: { show: { resource: ['user'], operation: ['getTweets', 'getManyTweets'] } },
+			},
+			{
 				displayName: 'Return All',
 				name: 'returnAll',
 				type: 'boolean',
@@ -265,6 +274,7 @@ export class Xdataapi implements INodeType {
 							? (this.getNodeParameter('perUser', i, 3) as number)
 							: undefined,
 					user: this.getNodeParameter('user', i, '') as string,
+					replies: this.getNodeParameter('replies', i, false) === true,
 					fresh: options.fresh === true ? true : undefined,
 				};
 
@@ -287,9 +297,10 @@ export class Xdataapi implements INodeType {
 
 				do {
 					const qs: IDataObject = { ...base };
-					if (spec.paged) {
-						if (!returnAll) qs.count = pageSize(limit - collected);
-						else qs.count = MAX_PAGE;
+					// Each read has its own largest page. Thread and replies have none: no count is
+					// sent, and the API gives the page X gives.
+					if (spec.pageMax) {
+						qs.count = returnAll ? spec.pageMax : pageSize(limit - collected, spec.pageMax);
 					}
 					if (cursor) qs.cursor = cursor;
 

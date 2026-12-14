@@ -436,6 +436,14 @@ export type Cursor = string;
  */
 export type Fresh = boolean;
 
+/**
+ * `false`: the Posts tab of the profile, with no replies. `true`: the Replies tab, the tweets, retweets and
+ * replies of the user. Only tweets by the user come back; a reply names the tweet it answers in
+ * `in_reply_to_id`. Send the same value with the `cursor` of a page.
+ *
+ */
+export type Replies = boolean;
+
 export type GetMeData = {
     body?: never;
     path?: never;
@@ -640,6 +648,10 @@ export type GetUsersTweetsData = {
          * Tweets for each user.
          */
         count?: number;
+        /**
+         * true: the tweets and the replies of each user (the Replies tab). Only tweets by the user.
+         */
+        replies?: boolean;
     };
     path?: never;
     query?: {
@@ -885,6 +897,13 @@ export type GetUserTweetsData = {
     };
     query?: {
         count?: number;
+        /**
+         * `false`: the Posts tab of the profile, with no replies. `true`: the Replies tab, the tweets, retweets and
+         * replies of the user. Only tweets by the user come back; a reply names the tweet it answers in
+         * `in_reply_to_id`. Send the same value with the `cursor` of a page.
+         *
+         */
+        replies?: boolean;
         /**
          * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
          * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses

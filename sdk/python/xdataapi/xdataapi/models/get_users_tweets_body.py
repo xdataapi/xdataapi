@@ -17,16 +17,21 @@ class GetUsersTweetsBody:
     Attributes:
         ids (list[str]):  Example: ['783214', '813286'].
         count (int | Unset): Tweets for each user. Default: 3.
+        replies (bool | Unset): true: the tweets and the replies of each user (the Replies tab). Only tweets by the
+            user. Default: False.
     """
 
     ids: list[str]
     count: int | Unset = 3
+    replies: bool | Unset = False
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         ids = self.ids
 
         count = self.count
+
+        replies = self.replies
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -37,6 +42,8 @@ class GetUsersTweetsBody:
         )
         if count is not UNSET:
             field_dict["count"] = count
+        if replies is not UNSET:
+            field_dict["replies"] = replies
 
         return field_dict
 
@@ -47,9 +54,12 @@ class GetUsersTweetsBody:
 
         count = d.pop("count", UNSET)
 
+        replies = d.pop("replies", UNSET)
+
         get_users_tweets_body = cls(
             ids=ids,
             count=count,
+            replies=replies,
         )
 
         get_users_tweets_body.additional_properties = d

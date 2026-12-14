@@ -135,8 +135,10 @@ def sync_detailed(
     profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
     `errors`
     and costs nothing. Duplicates are folded. Results in input order.
-    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
-    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+    Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+    `replies` value.
+    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
     The limit counts `count` tweets for each user.
@@ -185,8 +187,10 @@ def sync(
     profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
     `errors`
     and costs nothing. Duplicates are folded. Results in input order.
-    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
-    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+    Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+    `replies` value.
+    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
     The limit counts `count` tweets for each user.
@@ -230,8 +234,10 @@ async def asyncio_detailed(
     profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
     `errors`
     and costs nothing. Duplicates are folded. Results in input order.
-    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
-    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+    Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+    `replies` value.
+    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
     The limit counts `count` tweets for each user.
@@ -278,8 +284,10 @@ async def asyncio(
     profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in
     `errors`
     and costs nothing. Duplicates are folded. Results in input order.
-    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
-    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+    Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+    The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+    `replies` value.
+    Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
     The limit counts `count` tweets for each user.

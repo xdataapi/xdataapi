@@ -87,8 +87,10 @@ export const getUsers = <ThrowOnError extends boolean = false>(options: Options<
  * `suspended` or `no_public_tweets`. We read it from the profile of the user, free. With no `reason`, the
  * profile could not be read; `/v1/users/batch` tells you more. A user that could not be read is in `errors`
  * and costs nothing. Duplicates are folded. Results in input order.
- * The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`.
- * Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3`.
+ * Replies are not included; send `"replies": true` for the tweets and the replies of each user.
+ * The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
+ * `replies` value.
+ * Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
  * When the balance covers only part of the list, the tail comes back as `no_credits` and is not fetched.
  * The limit counts `count` tweets for each user.
  *
@@ -155,7 +157,10 @@ export const getUser = <ThrowOnError extends boolean = false>(options: Options<G
 /**
  * Latest tweets of a user
  *
- * Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a numeric id or a handle.
+ * Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a
+ * numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies of
+ * the user.
+ *
  */
 export const getUserTweets = <ThrowOnError extends boolean = false>(options: Options<GetUserTweetsData, ThrowOnError>): RequestResult<GetUserTweetsResponses, GetUserTweetsErrors, ThrowOnError> => (options.client ?? client).get<GetUserTweetsResponses, GetUserTweetsErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],

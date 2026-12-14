@@ -98,9 +98,12 @@ class XdataapiToolSpec(BaseToolSpec):
     ) -> None:
         self.client = XdataapiClient(api_key, max_results=max_results, **client_kwargs)
 
-    def _page(self, path: str, count: Optional[int], cursor: Optional[str]) -> dict:
+    def _page(
+        self, path: str, count: Optional[int], cursor: Optional[str], fresh: Optional[bool], **extra: Any
+    ) -> dict:
         """One page of a list, its size capped by max_results. Not a tool."""
-        return self.client.get(path, {"count": self.client.cap(count), "cursor": cursor})
+        params = {"count": self.client.cap(count), "cursor": cursor, "fresh": fresh, **extra}
+        return self.client.get(path, params)
 
     # --- tweets ----------------------------------------------------------
 
@@ -110,37 +113,40 @@ class XdataapiToolSpec(BaseToolSpec):
         product: Optional[str] = None,
         count: Optional[int] = None,
         cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
     ) -> dict:
         """Search public X posts with the x.com operators.
 
-        The entry point when you do not already know a handle or a post id.
-        Costs 1 credit per result; an empty result is free.
+        Use it when you do not know a handle or a post id.
+        Costs 1 credit per result. An empty result is free after the first pack;
+        before it, 100 in 24 hours are free, then 1 credit each.
 
         Args:
-            q: x.com search syntax. Operators: from:handle, to:handle,
-                since:YYYY-MM-DD, until:YYYY-MM-DD, min_faves:N, lang:xx,
-                "exact phrase", OR, and - to exclude.
-                Example: from:vercel since:2026-09-01 -filter:replies
-            product: Latest (default, always available), Top (may answer 403,
-                free), People (returns profiles), Photos, Videos.
+            q: x.com search syntax: from:handle, to:handle, since:YYYY-MM-DD,
+                until:YYYY-MM-DD, min_faves:N, lang:xx, "exact phrase", OR, and -
+                to exclude. Example: from:vercel since:2026-09-01 -filter:replies
+            product: Latest (default, always works), Top (may answer 403, free),
+                People (profiles), Photos, Videos.
             count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
         return self.client.get(
             "/v1/tweets/search",
-            {"q": q, "product": product, "count": self.client.cap(count), "cursor": cursor},
+            {"q": q, "product": product, "count": self.client.cap(count), "cursor": cursor, "fresh": fresh},
         )
 
     @_repairable
-    def get_tweet(self, id: str) -> dict:
+    def get_tweet(self, id: str, fresh: Optional[bool] = None) -> dict:
         """Read one X post by numeric id, with its author. Costs 1 credit.
 
         Args:
             id: Numeric post id, as a string.
+            fresh: Skip the cache. Costs double.
         """
-        return self.client.get(f"/v1/tweets/{_seg(id)}")
+        return self.client.get(f"/v1/tweets/{_seg(id)}", {"fresh": fresh})
 
-    def get_tweets(self, ids: List[str]) -> dict:
+    def get_tweets(self, ids: List[str], fresh: Optional[bool] = None) -> dict:
         """Read up to 100 X posts by id in ONE call.
 
         Prefer this over repeated single reads: one request, one rate-limit slot.
@@ -149,11 +155,12 @@ class XdataapiToolSpec(BaseToolSpec):
 
         Args:
             ids: Numeric post ids, at most 100.
+            fresh: Skip the cache. Costs double.
         """
-        return self.client.get("/v1/tweets/batch", {"ids": ",".join(str(i) for i in ids)})
+        return self.client.get("/v1/tweets/batch", {"ids": ",".join(str(i) for i in ids), "fresh": fresh})
 
     @_repairable
-    def get_thread(self, id: str, cursor: Optional[str] = None) -> dict:
+    def get_thread(self, id: str, cursor: Optional[str] = None, fresh: Optional[bool] = None) -> dict:
         """Read one X post with its thread and replies, focal post first.
 
         Reads a whole conversation in one call. Costs 1 credit per post returned.
@@ -161,32 +168,47 @@ class XdataapiToolSpec(BaseToolSpec):
         Args:
             id: Numeric post id, as a string.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self.client.get(f"/v1/tweets/{_seg(id)}/thread", {"cursor": cursor})
+        return self.client.get(f"/v1/tweets/{_seg(id)}/thread", {"cursor": cursor, "fresh": fresh})
 
     @_repairable
-    def get_replies(self, id: str, cursor: Optional[str] = None) -> dict:
+    def get_replies(self, id: str, cursor: Optional[str] = None, fresh: Optional[bool] = None) -> dict:
         """Read the direct replies to one X post, one page. Costs 1 credit per reply.
 
         Args:
             id: Numeric post id, as a string.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self.client.get(f"/v1/tweets/{_seg(id)}/replies", {"cursor": cursor})
+        return self.client.get(f"/v1/tweets/{_seg(id)}/replies", {"cursor": cursor, "fresh": fresh})
 
     @_repairable
-    def get_quotes(self, id: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+    def get_quotes(
+        self,
+        id: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the posts that quote one X post, newest first. Costs 1 credit per post.
 
         Args:
             id: Numeric post id, as a string.
             count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/tweets/{_seg(id)}/quotes", count, cursor)
+        return self._page(f"/v1/tweets/{_seg(id)}/quotes", count, cursor, fresh)
 
     @_repairable
-    def get_retweeters(self, id: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+    def get_retweeters(
+        self,
+        id: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the accounts that reposted one X post. Costs 0.5 credit per profile.
 
         Some reading accounts are refused this by X; a 403 is free.
@@ -195,12 +217,13 @@ class XdataapiToolSpec(BaseToolSpec):
             id: Numeric post id, as a string.
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/tweets/{_seg(id)}/retweeters", count, cursor)
+        return self._page(f"/v1/tweets/{_seg(id)}/retweeters", count, cursor, fresh)
 
     # --- users -----------------------------------------------------------
 
-    def typeahead_users(self, q: str) -> dict:
+    def typeahead_users(self, q: str, fresh: Optional[bool] = None) -> dict:
         """Find X accounts whose handle or name starts with a text, as the x.com search box suggests them.
 
         Gives up to about 10 short profiles (id, handle, name, avatar_url, verified,
@@ -210,16 +233,23 @@ class XdataapiToolSpec(BaseToolSpec):
 
         Args:
             q: Start of a handle or a name, at most 50 characters. A leading @ is removed.
+            fresh: Skip the cache. Costs double.
         """
         text = str(q).strip()
         if not text.lstrip("@").strip():
             return _bad_request("q must not be empty")
         if len(text) > 50:
             return _bad_request("q must be at most 50 characters")
-        return self.client.get("/v1/users/typeahead", {"q": text})
+        return self.client.get("/v1/users/typeahead", {"q": text, "fresh": fresh})
 
     @_repairable
-    def get_user_mentions(self, user: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+    def get_user_mentions(
+        self,
+        user: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the posts that mention one X user, newest first. Costs 1 credit per post.
 
         The user's own posts are not in it.
@@ -228,11 +258,14 @@ class XdataapiToolSpec(BaseToolSpec):
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 50. Default 20; send 50 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/mentions", count, cursor)
+        return self._page(f"/v1/users/{_seg(_handle(user))}/mentions", count, cursor, fresh)
 
     @_repairable
-    def get_user(self, handle: Optional[str] = None, id: Optional[str] = None) -> dict:
+    def get_user(
+        self, handle: Optional[str] = None, id: Optional[str] = None, fresh: Optional[bool] = None
+    ) -> dict:
         """Read the public profile of one X user, by handle or by user id. Costs 1 credit.
 
         Give one of the two. The id stays the same when the user changes the handle.
@@ -240,16 +273,22 @@ class XdataapiToolSpec(BaseToolSpec):
         Args:
             handle: X handle, with or without the leading @.
             id: Numeric user id, in place of the handle.
+            fresh: Skip the cache. Costs double.
         """
         if (handle is None) == (id is None):
             return _bad_request("give handle or id, one of the two")
         if id is not None:
             if not _USER_ID.match(str(id).strip()):
                 return _bad_request("id must be a numeric user id")
-            return self.client.get(f"/v1/users/id/{_seg(id)}")
-        return self.client.get(f"/v1/users/{_seg(_handle(handle or ''))}")
+            return self.client.get(f"/v1/users/id/{_seg(id)}", {"fresh": fresh})
+        return self.client.get(f"/v1/users/{_seg(_handle(handle or ''))}", {"fresh": fresh})
 
-    def get_users(self, handles: Optional[List[str]] = None, ids: Optional[List[str]] = None) -> dict:
+    def get_users(
+        self,
+        handles: Optional[List[str]] = None,
+        ids: Optional[List[str]] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read up to 100 X profiles in ONE call, by handle or by user id.
 
         Give one of the two lists. Prefer this over repeated single reads. Costs 1
@@ -259,6 +298,7 @@ class XdataapiToolSpec(BaseToolSpec):
         Args:
             handles: X handles, at most 100.
             ids: Numeric user ids, at most 100, in place of the handles.
+            fresh: Skip the cache. Costs double.
         """
         if (handles is None) == (ids is None):
             return _bad_request("give handles or ids, one of the two")
@@ -266,32 +306,53 @@ class XdataapiToolSpec(BaseToolSpec):
             clean = [str(i).strip() for i in ids]
             if not all(_USER_ID.match(i) for i in clean):
                 return _bad_request("ids must be numeric user ids")
-            return self.client.get("/v1/users/batch", {"ids": ",".join(clean)})
-        return self.client.get("/v1/users/batch", {"handles": ",".join(_handle(h) for h in handles or [])})
+            return self.client.get("/v1/users/batch", {"ids": ",".join(clean), "fresh": fresh})
+        return self.client.get(
+            "/v1/users/batch", {"handles": ",".join(_handle(h) for h in handles or []), "fresh": fresh}
+        )
 
     @_repairable
     def get_user_tweets(
-        self, user: str, count: Optional[int] = None, cursor: Optional[str] = None
+        self,
+        user: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        replies: Optional[bool] = None,
+        fresh: Optional[bool] = None,
     ) -> dict:
         """Read the latest posts of one X user, newest first. Costs 1 credit per post.
+
+        No replies unless replies is true.
 
         Args:
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 100. Default 20; send 100 for a full page.
             cursor: next_cursor from the previous page.
+            replies: True: the Replies tab, the posts, reposts and replies of the
+                user; only posts by the user. Send the same value with the cursor.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/tweets", count, cursor)
+        return self._page(f"/v1/users/{_seg(_handle(user))}/tweets", count, cursor, fresh, replies=replies)
 
-    def get_users_tweets(self, ids: List[str], count: Optional[int] = None) -> dict:
+    def get_users_tweets(
+        self,
+        ids: List[str],
+        count: Optional[int] = None,
+        replies: Optional[bool] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the latest posts of up to 50 X users in ONE call, by user id.
 
-        One entry per user, newest first. Prefer this over repeated
-        get_user_tweets calls. Costs 1 credit per post; a user with no public
-        posts is an empty list and costs nothing.
+        One entry per user, newest first. No replies unless replies is true.
+        Prefer this over repeated get_user_tweets calls. Costs 1 credit per post;
+        a user with no public posts is an empty list and costs nothing.
 
         Args:
             ids: Numeric user ids, at most 50. get_users gives the id of a handle.
             count: Posts for each user, 1 to 20. Default 3.
+            replies: True: the Replies tab of each user, with the replies; only
+                posts by the user.
+            fresh: Skip the cache. Costs double.
         """
         clean = [str(i).strip() for i in ids]
         if not clean or not all(_USER_ID.match(i) for i in clean):
@@ -302,10 +363,19 @@ class XdataapiToolSpec(BaseToolSpec):
             return _bad_request("count must be from 1 to 20")
         # max_results caps the posts for each user, as it caps a page elsewhere.
         per_user = self.client.cap(count if count is not None else 3)
-        return self.client.get("/v1/users/tweets/batch", {"ids": ",".join(clean), "count": per_user})
+        return self.client.get(
+            "/v1/users/tweets/batch",
+            {"ids": ",".join(clean), "count": per_user, "replies": replies, "fresh": fresh},
+        )
 
     @_repairable
-    def get_followers(self, user: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+    def get_followers(
+        self,
+        user: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the followers of an X user as full profiles. Costs 0.1 credit per profile.
 
         Use get_follower_ids when ids are enough: it costs five times less.
@@ -315,12 +385,17 @@ class XdataapiToolSpec(BaseToolSpec):
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/followers", count, cursor)
+        return self._page(f"/v1/users/{_seg(_handle(user))}/followers", count, cursor, fresh)
 
     @_repairable
     def get_follower_ids(
-        self, user: str, count: Optional[int] = None, cursor: Optional[str] = None
+        self,
+        user: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
     ) -> dict:
         """Read the numeric ids of an X user's followers, without profiles.
 
@@ -330,11 +405,18 @@ class XdataapiToolSpec(BaseToolSpec):
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 200. Default 200; send 200 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/followers/ids", count, cursor)
+        return self._page(f"/v1/users/{_seg(_handle(user))}/followers/ids", count, cursor, fresh)
 
     @_repairable
-    def get_following(self, user: str, count: Optional[int] = None, cursor: Optional[str] = None) -> dict:
+    def get_following(
+        self,
+        user: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
         """Read the accounts an X user follows. Costs 0.1 credit per profile.
 
         Some reading accounts are refused this by X; a 403 is free.
@@ -343,8 +425,9 @@ class XdataapiToolSpec(BaseToolSpec):
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
             cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/following", count, cursor)
+        return self._page(f"/v1/users/{_seg(_handle(user))}/following", count, cursor, fresh)
 
     # --- account ---------------------------------------------------------
 

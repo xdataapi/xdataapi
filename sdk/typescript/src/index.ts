@@ -59,3 +59,13 @@ export function xdataapi(o: XdataapiOptions) {
 }
 
 export type Xdataapi = ReturnType<typeof xdataapi>;
+
+/**
+ * Build check: every operation of the generated client is a method of xdataapi(). The list above is
+ * written by hand, so an operation that openapi.yaml adds is not in it until someone adds it. Until
+ * then `pnpm build` fails here and names the operation:
+ *   Type '"newOperation"' does not satisfy the constraint 'never'.
+ * Types only: nothing of this is in dist/.
+ */
+type NoUnboundOperation<Unbound extends never> = Unbound;
+type _EveryOperationIsBound = NoUnboundOperation<Exclude<keyof typeof ops, keyof Xdataapi>>;

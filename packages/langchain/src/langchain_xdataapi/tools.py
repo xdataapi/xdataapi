@@ -177,14 +177,42 @@ class _UserPage(_Base):
         }
 
 
+def _replies(each_user: bool = False) -> Any:
+    whose = "of each user" if each_user else "of the user"
+    return Field(
+        default=None,
+        description=(
+            f"True: the Replies tab, the posts, reposts and replies {whose}; only posts by the user. "
+            "Default: the Posts tab, with no replies."
+            + ("" if each_user else " Send the same value with the cursor of the next page.")
+        ),
+    )
+
+
+class _UserTweetsArgs(_PageArgs):
+    replies: bool | None = _replies()
+
+
 class GetUserTweets(_UserPage):
     name: str = "x_get_user_tweets"
     description: str = (
-        "Latest posts of one X user, newest first. Pages with next_cursor. Costs 1 credit per post."
+        "Latest posts of one X user, newest first. No replies unless replies is true. Pages with "
+        "next_cursor. Costs 1 credit per post."
     )
-    args_schema: type[BaseModel] = _PageArgs
+    args_schema: type[BaseModel] = _UserTweetsArgs
 
     suffix: ClassVar[str] = "tweets"
+
+    def _call(
+        self,
+        user: str,
+        count: int | None = None,
+        replies: bool | None = None,
+        cursor: str | None = None,
+        fresh: bool | None = None,
+    ) -> tuple[str, dict[str, Any] | None]:
+        path, params = super()._call(user, count=count, cursor=cursor, fresh=fresh)
+        return path, {**(params or {}), "replies": replies}
 
 
 class _UsersTweetsArgs(BaseModel):
@@ -194,6 +222,7 @@ class _UsersTweetsArgs(BaseModel):
         description="Up to 50 numeric user ids in one call. x_get_users gives the id of a handle.",
     )
     count: int | None = Field(default=None, ge=1, le=20, description="Posts for each user, 1 to 20. Default 3.")
+    replies: bool | None = _replies(each_user=True)
     fresh: bool | None = Field(default=None, description="Skip the cache. Costs double.")
 
 
@@ -201,13 +230,18 @@ class GetUsersTweets(_Base):
     name: str = "x_get_users_tweets"
     description: str = (
         "Latest posts of up to 50 X users in ONE call, by numeric user id: count posts for each "
-        "user, newest first, one entry per user. Prefer this over repeated x_get_user_tweets calls. "
-        "Costs 1 credit per post; a user with no public posts is an empty list and costs nothing."
+        "user, newest first, one entry per user. No replies unless replies is true. Prefer this over "
+        "repeated x_get_user_tweets calls. Costs 1 credit per post; a user with no public posts is an "
+        "empty list and costs nothing."
     )
     args_schema: type[BaseModel] = _UsersTweetsArgs
 
     def _call(
-        self, ids: Sequence[str], count: int | None = None, fresh: bool | None = None
+        self,
+        ids: Sequence[str],
+        count: int | None = None,
+        replies: bool | None = None,
+        fresh: bool | None = None,
     ) -> tuple[str, dict[str, Any] | None]:
         clean = [str(i).strip() for i in ids]
         if not clean or any(not _USER_ID.match(i) for i in clean):
@@ -216,7 +250,12 @@ class GetUsersTweets(_Base):
             raise ValueError("at most 50 ids in one call")
         # max_results caps the posts for each user, as it caps a page elsewhere.
         per_user = self.client.cap(count if count is not None else 3)
-        return "/v1/users/tweets/batch", {"ids": ",".join(clean), "count": per_user, "fresh": fresh}
+        return "/v1/users/tweets/batch", {
+            "ids": ",".join(clean),
+            "count": per_user,
+            "replies": replies,
+            "fresh": fresh,
+        }
 
 
 class GetFollowers(_UserPage):
@@ -321,8 +360,9 @@ class SearchTweets(_Base):
     name: str = "x_search_tweets"
     description: str = (
         "Search public X posts with the x.com operators. The main entry point when you do not "
-        "already know a handle or a post id. Costs 1 credit per result returned; an empty result "
-        "is free. Pages with next_cursor."
+        "already know a handle or a post id. Costs 1 credit per result returned. An empty result "
+        "is free after the first pack; before it, 100 in 24 hours are free, then 1 credit each. "
+        "Pages with next_cursor."
     )
     args_schema: type[BaseModel] = _SearchArgs
 

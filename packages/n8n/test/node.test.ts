@@ -1,9 +1,36 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { Xdataapi } from '../nodes/Xdataapi/Xdataapi.node';
 import { OPERATIONS, cleanHandle, cleanList, findOperation, pageSize, segment } from '../nodes/Xdataapi/operations';
 
 type Body = Record<string, unknown>;
+
+/**
+ * The `maximum` of the `count` query parameter of each path in openapi.yaml at the top of the
+ * repository, or undefined for a path with no `count`. Each path block starts with "  /v1/".
+ */
+function openapiPageMax(): Map<string, number | undefined> {
+	const text = readFileSync(new URL('../../../openapi.yaml', import.meta.url), 'utf8');
+	const out = new Map<string, number | undefined>();
+	for (const block of text.split(/^(?= {2}\/v1\/)/m).slice(1)) {
+		const path = /^ {2}(\/v1\/\S+):/.exec(block)?.[1];
+		if (!path) continue;
+		const count = /name: count, in: query, schema: \{ type: integer, default: \d+, maximum: (\d+) \}/.exec(block);
+		out.set(path, count ? Number(count[1]) : undefined);
+	}
+	return out;
+}
+
+/** The openapi.yaml path of a URL the node builds: a literal path, else the one template that matches. */
+function openapiPath(url: string, paths: Iterable<string>): string {
+	const all = [...paths];
+	if (all.includes(url)) return url;
+	const matches = all.filter((path) => new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`).test(url));
+	expect(matches, url).toHaveLength(1);
+	return matches[0];
+}
 
 /** A stand-in for the n8n execution context, with a scripted sequence of responses. */
 function context(params: Record<string, unknown>, responses: Body[], opts: { items?: number; continueOnFail?: boolean } = {}) {
@@ -44,9 +71,44 @@ describe('the operation table', () => {
 	});
 
 	it('never asks for more than one page holds', () => {
-		expect(pageSize(500)).toBe(50);
-		expect(pageSize(7)).toBe(7);
-		expect(pageSize(0)).toBe(1);
+		expect(pageSize(500, 50)).toBe(50);
+		expect(pageSize(500, 200)).toBe(200);
+		expect(pageSize(7, 200)).toBe(7);
+		expect(pageSize(0, 50)).toBe(1);
+	});
+
+	it('gives each paged read the largest page of openapi.yaml, and none to a read with no count', () => {
+		const maxima = openapiPageMax();
+		expect(maxima.size).toBeGreaterThan(15);
+		const sample = { user: 'u', tweetId: '1', handle: 'h', userId: '1' };
+		const checked: string[] = [];
+		for (const specs of Object.values(OPERATIONS)) {
+			for (const spec of specs) {
+				if (!spec.paged) {
+					expect(spec.pageMax, spec.name).toBeUndefined();
+					continue;
+				}
+				const path = openapiPath(spec.path(sample), maxima.keys());
+				expect(spec.pageMax, `${spec.name}: ${path}`).toBe(maxima.get(path));
+				checked.push(`${path} ${spec.pageMax ?? 'no count'}`);
+			}
+		}
+		expect(checked).toEqual([
+			'/v1/tweets/search 50',
+			'/v1/tweets/{id}/thread no count',
+			'/v1/tweets/{id}/replies no count',
+			'/v1/tweets/{id}/quotes 50',
+			'/v1/tweets/{id}/retweeters 200',
+			'/v1/users/{user}/tweets 100',
+			'/v1/users/{user}/mentions 50',
+			'/v1/users/{user}/followers 200',
+			'/v1/users/{user}/followers/ids 200',
+			'/v1/users/{user}/following 200',
+		]);
+	});
+
+	it('says that only 100 empty searches in 24 hours are free before the first pack', () => {
+		expect(findOperation('tweet', 'search').credits).toMatch(/before it, 100 in 24 hours are free, then 1 credit each/);
 	});
 
 	it('refuses an operation that does not exist', () => {
@@ -175,8 +237,40 @@ describe('paging', () => {
 		);
 		const out = await run(ctx);
 		expect(requests).toHaveLength(3);
-		expect(requests[0].qs).toMatchObject({ count: 50 });
+		expect(requests[0].qs).toMatchObject({ count: 100 });
 		expect(out.map((item) => (item.json as Body).id)).toEqual(['1', '2', '3']);
+	});
+
+	it('asks for 200 followers a page with Return All, not 50', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getFollowers', user: 'x', returnAll: true },
+			[{ data: [{ id: '1' }], next_cursor: 'c1' }, { data: [{ id: '2' }] }],
+		);
+		await run(ctx);
+		expect(requests).toHaveLength(2);
+		expect(requests.map((r) => (r.qs as Body).count)).toEqual([200, 200]);
+	});
+
+	it('cuts the page of a limit to the largest page of the read', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getFollowerIds', user: 'x', limit: 450 },
+			[{ data: ['1'], next_cursor: 'c1' }],
+		);
+		await run(ctx);
+		expect((requests[0].qs as Body).count).toBe(200);
+	});
+
+	it('sends no page size for a thread or the replies of a post, which take none', async () => {
+		for (const operation of ['getThread', 'getReplies']) {
+			const { ctx, requests } = context(
+				{ resource: 'tweet', operation, tweetId: '20', limit: 3 },
+				[{ data: [{ id: '20' }, { id: '21' }], next_cursor: 'c1' }, { data: [{ id: '22' }] }],
+			);
+			const out = await run(ctx);
+			expect(requests[0].qs, operation).not.toHaveProperty('count');
+			expect(requests[1].qs, operation).toEqual({ cursor: 'c1' });
+			expect(out, operation).toHaveLength(3);
+		}
 	});
 
 	it('stops at Max Pages even when the cursor keeps going', async () => {
@@ -324,7 +418,7 @@ describe('handle typeahead and mentions', () => {
 		expect(out.map((item) => (item.json as Body).handle)).toEqual(['elonmusk', 'elonm']);
 	});
 
-	it('reads the mentions of a user a page at a time', async () => {
+	it('reads the mentions of a user a page at a time, at most 50 to a page', async () => {
 		const { ctx, requests } = context(
 			{ resource: 'user', operation: 'getMentions', user: '@vercel', returnAll: false, limit: 5 },
 			[{ data: [{ id: '1' }, { id: '2' }], credits_charged: 2 }],
@@ -333,5 +427,50 @@ describe('handle typeahead and mentions', () => {
 		expect(requests[0].url).toBe('/v1/users/vercel/mentions');
 		expect((requests[0].qs as Body).count).toBe(5);
 		expect(out).toHaveLength(2);
+	});
+});
+
+describe('replies', () => {
+	it('reads the Replies tab of a user only when Include Replies is on', async () => {
+		const off = context({ resource: 'user', operation: 'getTweets', user: 'x', limit: 5 }, [{ data: [] }]);
+		await run(off.ctx);
+		expect(off.requests[0].qs).toEqual({ count: 5 });
+
+		const on = context({ resource: 'user', operation: 'getTweets', user: 'x', limit: 5, replies: true }, [
+			{ data: [] },
+		]);
+		await run(on.ctx);
+		expect(on.requests[0].qs).toEqual({ replies: true, count: 5 });
+	});
+
+	it('sends replies again with the cursor of the next page, as the API asks', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getTweets', user: 'x', limit: 4, replies: true },
+			[
+				{ data: [{ id: '1' }, { id: '2' }], next_cursor: 'c1' },
+				{ data: [{ id: '3' }, { id: '4' }] },
+			],
+		);
+		await run(ctx);
+		expect(requests[1].qs).toEqual({ replies: true, count: 2, cursor: 'c1' });
+	});
+
+	it('reads the Replies tab of many users in the batch', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getManyTweets', userIds: '813286', perUser: 2, replies: true },
+			[{ data: [{ user_id: '813286', tweets: [] }] }],
+		);
+		await run(ctx);
+		expect(requests[0].url).toBe('/v1/users/tweets/batch');
+		expect(requests[0].qs).toEqual({ ids: '813286', count: 2, replies: true });
+	});
+
+	it('sends no replies to an operation that has no such option', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'user', operation: 'getMentions', user: 'x', limit: 5, replies: true },
+			[{ data: [] }],
+		);
+		await run(ctx);
+		expect(requests[0].qs).toEqual({ count: 5 });
 	});
 });
