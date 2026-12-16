@@ -146,6 +146,8 @@ components:
       description: |
         Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
         `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+        When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+        call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
     replies:
       name: replies
       in: query
