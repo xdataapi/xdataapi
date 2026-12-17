@@ -10,7 +10,10 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.card import Card
     from ..models.media import Media
+    from ..models.mentioned_user import MentionedUser
+    from ..models.poll import Poll
     from ..models.tweet_edit_controls import TweetEditControls
     from ..models.user import User
 
@@ -40,6 +43,8 @@ class Tweet:
         conversation_id (str | Unset):
         in_reply_to_id (str | Unset):
         in_reply_to_user_id (str | Unset):
+        in_reply_to_handle (str | Unset): The handle of the account of `in_reply_to_user_id`. Absent when the tweet is
+            no reply. Example: X.
         quoted_id (str | Unset):
         quoted_tweet (Tweet | Unset):
         retweeted_id (str | Unset):
@@ -53,7 +58,11 @@ class Tweet:
         media (list[Media] | Unset):
         urls (list[str] | Unset):
         hashtags (list[str] | Unset):
+        cashtags (list[str] | Unset): The cashtags of the tweet without the `$`, in the order of the text. Example:
+            ['TSLA', 'BTC'].
         mentions (list[str] | Unset):
+        mentioned_users (list[MentionedUser] | Unset): The mentioned accounts with their ids, in the order of
+            `mentions`. `mentions` stays a list of handles.
         is_retweet (bool | Unset):
         is_quote (bool | Unset):
         is_reply (bool | Unset):
@@ -67,6 +76,8 @@ class Tweet:
         edit_history_tweet_ids (list[str] | Unset): The ids of each version of the tweet, oldest first, as in the X API
             v2. One id means the tweet was not edited.
         edit_controls (TweetEditControls | Unset): Whether the tweet can still be edited, as in the X API v2.
+        poll (Poll | Unset):
+        card (Card | Unset):
     """
 
     id: str
@@ -80,6 +91,7 @@ class Tweet:
     conversation_id: str | Unset = UNSET
     in_reply_to_id: str | Unset = UNSET
     in_reply_to_user_id: str | Unset = UNSET
+    in_reply_to_handle: str | Unset = UNSET
     quoted_id: str | Unset = UNSET
     quoted_tweet: Tweet | Unset = UNSET
     retweeted_id: str | Unset = UNSET
@@ -93,7 +105,9 @@ class Tweet:
     media: list[Media] | Unset = UNSET
     urls: list[str] | Unset = UNSET
     hashtags: list[str] | Unset = UNSET
+    cashtags: list[str] | Unset = UNSET
     mentions: list[str] | Unset = UNSET
+    mentioned_users: list[MentionedUser] | Unset = UNSET
     is_retweet: bool | Unset = UNSET
     is_quote: bool | Unset = UNSET
     is_reply: bool | Unset = UNSET
@@ -103,6 +117,8 @@ class Tweet:
     display_text_range: list[int] | Unset = UNSET
     edit_history_tweet_ids: list[str] | Unset = UNSET
     edit_controls: TweetEditControls | Unset = UNSET
+    poll: Poll | Unset = UNSET
+    card: Card | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -129,6 +145,8 @@ class Tweet:
         in_reply_to_id = self.in_reply_to_id
 
         in_reply_to_user_id = self.in_reply_to_user_id
+
+        in_reply_to_handle = self.in_reply_to_handle
 
         quoted_id = self.quoted_id
 
@@ -169,9 +187,20 @@ class Tweet:
         if not isinstance(self.hashtags, Unset):
             hashtags = self.hashtags
 
+        cashtags: list[str] | Unset = UNSET
+        if not isinstance(self.cashtags, Unset):
+            cashtags = self.cashtags
+
         mentions: list[str] | Unset = UNSET
         if not isinstance(self.mentions, Unset):
             mentions = self.mentions
+
+        mentioned_users: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.mentioned_users, Unset):
+            mentioned_users = []
+            for mentioned_users_item_data in self.mentioned_users:
+                mentioned_users_item = mentioned_users_item_data.to_dict()
+                mentioned_users.append(mentioned_users_item)
 
         is_retweet = self.is_retweet
 
@@ -197,6 +226,14 @@ class Tweet:
         if not isinstance(self.edit_controls, Unset):
             edit_controls = self.edit_controls.to_dict()
 
+        poll: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.poll, Unset):
+            poll = self.poll.to_dict()
+
+        card: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.card, Unset):
+            card = self.card.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -220,6 +257,8 @@ class Tweet:
             field_dict["in_reply_to_id"] = in_reply_to_id
         if in_reply_to_user_id is not UNSET:
             field_dict["in_reply_to_user_id"] = in_reply_to_user_id
+        if in_reply_to_handle is not UNSET:
+            field_dict["in_reply_to_handle"] = in_reply_to_handle
         if quoted_id is not UNSET:
             field_dict["quoted_id"] = quoted_id
         if quoted_tweet is not UNSET:
@@ -246,8 +285,12 @@ class Tweet:
             field_dict["urls"] = urls
         if hashtags is not UNSET:
             field_dict["hashtags"] = hashtags
+        if cashtags is not UNSET:
+            field_dict["cashtags"] = cashtags
         if mentions is not UNSET:
             field_dict["mentions"] = mentions
+        if mentioned_users is not UNSET:
+            field_dict["mentioned_users"] = mentioned_users
         if is_retweet is not UNSET:
             field_dict["is_retweet"] = is_retweet
         if is_quote is not UNSET:
@@ -266,12 +309,19 @@ class Tweet:
             field_dict["edit_history_tweet_ids"] = edit_history_tweet_ids
         if edit_controls is not UNSET:
             field_dict["edit_controls"] = edit_controls
+        if poll is not UNSET:
+            field_dict["poll"] = poll
+        if card is not UNSET:
+            field_dict["card"] = card
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.card import Card  # noqa: PLC0415
         from ..models.media import Media  # noqa: PLC0415
+        from ..models.mentioned_user import MentionedUser  # noqa: PLC0415
+        from ..models.poll import Poll  # noqa: PLC0415
         from ..models.tweet_edit_controls import TweetEditControls  # noqa: PLC0415
         from ..models.user import User  # noqa: PLC0415
 
@@ -302,6 +352,8 @@ class Tweet:
         in_reply_to_id = d.pop("in_reply_to_id", UNSET)
 
         in_reply_to_user_id = d.pop("in_reply_to_user_id", UNSET)
+
+        in_reply_to_handle = d.pop("in_reply_to_handle", UNSET)
 
         quoted_id = d.pop("quoted_id", UNSET)
 
@@ -346,7 +398,18 @@ class Tweet:
 
         hashtags = cast(list[str], d.pop("hashtags", UNSET))
 
+        cashtags = cast(list[str], d.pop("cashtags", UNSET))
+
         mentions = cast(list[str], d.pop("mentions", UNSET))
+
+        _mentioned_users = d.pop("mentioned_users", UNSET)
+        mentioned_users: list[MentionedUser] | Unset = UNSET
+        if _mentioned_users is not UNSET:
+            mentioned_users = []
+            for mentioned_users_item_data in _mentioned_users:
+                mentioned_users_item = MentionedUser.from_dict(mentioned_users_item_data)
+
+                mentioned_users.append(mentioned_users_item)
 
         is_retweet = d.pop("is_retweet", UNSET)
 
@@ -371,6 +434,20 @@ class Tweet:
         else:
             edit_controls = TweetEditControls.from_dict(_edit_controls)
 
+        _poll = d.pop("poll", UNSET)
+        poll: Poll | Unset
+        if isinstance(_poll, Unset):
+            poll = UNSET
+        else:
+            poll = Poll.from_dict(_poll)
+
+        _card = d.pop("card", UNSET)
+        card: Card | Unset
+        if isinstance(_card, Unset):
+            card = UNSET
+        else:
+            card = Card.from_dict(_card)
+
         tweet = cls(
             id=id,
             text=text,
@@ -383,6 +460,7 @@ class Tweet:
             conversation_id=conversation_id,
             in_reply_to_id=in_reply_to_id,
             in_reply_to_user_id=in_reply_to_user_id,
+            in_reply_to_handle=in_reply_to_handle,
             quoted_id=quoted_id,
             quoted_tweet=quoted_tweet,
             retweeted_id=retweeted_id,
@@ -396,7 +474,9 @@ class Tweet:
             media=media,
             urls=urls,
             hashtags=hashtags,
+            cashtags=cashtags,
             mentions=mentions,
+            mentioned_users=mentioned_users,
             is_retweet=is_retweet,
             is_quote=is_quote,
             is_reply=is_reply,
@@ -406,6 +486,8 @@ class Tweet:
             display_text_range=display_text_range,
             edit_history_tweet_ids=edit_history_tweet_ids,
             edit_controls=edit_controls,
+            poll=poll,
+            card=card,
         )
 
         tweet.additional_properties = d

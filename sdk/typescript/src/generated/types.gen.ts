@@ -85,6 +85,10 @@ export type User = {
 };
 
 export type Media = {
+    /**
+     * The id of the media item on X.
+     */
+    id?: string;
     type?: 'photo' | 'video' | 'animated_gif';
     /**
      * The image for a photo. The MP4 file with the highest bitrate for a video or a GIF.
@@ -100,6 +104,86 @@ export type Media = {
      * The length of a video in milliseconds. Absent for a photo and a GIF.
      */
     duration_ms?: number;
+    /**
+     * The text that the author set for the image. Absent when the author set none.
+     */
+    alt_text?: string;
+    /**
+     * All the files of a video or a GIF, in the order of X. Absent for a photo.
+     */
+    variants?: Array<MediaVariant>;
+};
+
+export type MediaVariant = {
+    /**
+     * `video/mp4`, or `application/x-mpegURL` for the HLS stream.
+     */
+    content_type: string;
+    /**
+     * Bits per second. Absent when X sends none
+     */
+    bitrate?: number;
+    url: string;
+};
+
+export type MentionedUser = {
+    id?: string;
+    handle?: string;
+    /**
+     * Absent when X does not send it
+     */
+    name?: string;
+};
+
+export type Poll = {
+    options: Array<PollOption>;
+    /**
+     * The sum of the votes of the options.
+     */
+    total_votes: number;
+    /**
+     * When the poll ends (UTC). Absent when X does not send it.
+     */
+    ends_at?: string;
+    /**
+     * `true` when the poll has ended and the counts do not change.
+     */
+    is_final: boolean;
+    /**
+     * The length of the poll in minutes.
+     */
+    duration_minutes?: number;
+    /**
+     * When X last counted the votes (UTC). Absent when X does not send it.
+     */
+    updated_at?: string;
+};
+
+export type PollOption = {
+    /**
+     * The place of the option in the poll
+     */
+    position: number;
+    label: string;
+    votes: number;
+};
+
+export type Card = {
+    /**
+     * The kind of preview, as X names it: `summary`, `summary_large_image`, `player`, `unified_card` ...
+     */
+    type: string;
+    /**
+     * The page that the preview opens
+     */
+    url?: string;
+    title?: string;
+    description?: string;
+    domain?: string;
+    /**
+     * The largest image of the preview.
+     */
+    image_url?: string;
 };
 
 export type Tweet = {
@@ -132,6 +216,10 @@ export type Tweet = {
     conversation_id?: string;
     in_reply_to_id?: string;
     in_reply_to_user_id?: string;
+    /**
+     * The handle of the account of `in_reply_to_user_id`. Absent when the tweet is no reply.
+     */
+    in_reply_to_handle?: string;
     quoted_id?: string;
     /**
      * The quoted tweet in full, when X sent it with the quote and its author is public. Its `id` is `quoted_id`.
@@ -156,7 +244,15 @@ export type Tweet = {
     media?: Array<Media>;
     urls?: Array<string>;
     hashtags?: Array<string>;
+    /**
+     * The cashtags of the tweet without the `$`, in the order of the text.
+     */
+    cashtags?: Array<string>;
     mentions?: Array<string>;
+    /**
+     * The mentioned accounts with their ids, in the order of `mentions`. `mentions` stays a list of handles.
+     */
+    mentioned_users?: Array<MentionedUser>;
     is_retweet?: boolean;
     is_quote?: boolean;
     is_reply?: boolean;
@@ -188,6 +284,14 @@ export type Tweet = {
         is_edit_eligible: boolean;
         editable_until: string;
     };
+    /**
+     * The poll of the tweet. Absent when the tweet has no poll.
+     */
+    poll?: Poll;
+    /**
+     * The link preview of the tweet. Absent when the tweet has none, and for a poll (see `poll`).
+     */
+    card?: Card;
 };
 
 export type Meta = {
@@ -432,6 +536,8 @@ export type Cursor = string;
 /**
  * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
  * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+ * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+ * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
  *
  */
 export type Fresh = boolean;
@@ -596,6 +702,8 @@ export type GetUsersData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -658,6 +766,8 @@ export type GetUsersTweetsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -711,6 +821,8 @@ export type TypeaheadUsersData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -775,6 +887,8 @@ export type GetUserByIdData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -839,6 +953,8 @@ export type GetUserData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -922,6 +1038,8 @@ export type GetUserTweetsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1002,6 +1120,8 @@ export type GetFollowersData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1082,6 +1202,8 @@ export type GetFollowerIdsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1162,6 +1284,8 @@ export type GetFollowingData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1242,6 +1366,8 @@ export type GetUserMentionsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1322,6 +1448,8 @@ export type SearchTweetsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1386,6 +1514,8 @@ export type GetTweetsData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1440,6 +1570,8 @@ export type GetTweetData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1515,6 +1647,8 @@ export type GetThreadData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1590,6 +1724,8 @@ export type GetRepliesData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1666,6 +1802,8 @@ export type GetQuotesData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;
@@ -1742,6 +1880,8 @@ export type GetRetweetersData = {
         /**
          * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
          * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
          *
          */
         fresh?: boolean;

@@ -4,6 +4,7 @@ from .batch_error import BatchError
 from .batch_error_code import BatchErrorCode
 from .batch_meta import BatchMeta
 from .batch_meta_cache import BatchMetaCache
+from .card import Card
 from .create_checkout_body import CreateCheckoutBody
 from .create_checkout_body_pack import CreateCheckoutBodyPack
 from .create_checkout_response_200 import CreateCheckoutResponse200
@@ -20,9 +21,13 @@ from .list_packs_response_200_data_item import ListPacksResponse200DataItem
 from .list_packs_response_200_rate_limits_item import ListPacksResponse200RateLimitsItem
 from .media import Media
 from .media_type import MediaType
+from .media_variant import MediaVariant
+from .mentioned_user import MentionedUser
 from .meta import Meta
 from .meta_cache import MetaCache
 from .not_found_reason import NotFoundReason
+from .poll import Poll
+from .poll_option import PollOption
 from .problem import Problem
 from .search_tweets_product import SearchTweetsProduct
 from .timeline_batch import TimelineBatch
@@ -48,6 +53,7 @@ __all__ = (
     "BatchErrorCode",
     "BatchMeta",
     "BatchMetaCache",
+    "Card",
     "CreateCheckoutBody",
     "CreateCheckoutBodyPack",
     "CreateCheckoutResponse200",
@@ -64,9 +70,13 @@ __all__ = (
     "ListPacksResponse200RateLimitsItem",
     "Media",
     "MediaType",
+    "MediaVariant",
+    "MentionedUser",
     "Meta",
     "MetaCache",
     "NotFoundReason",
+    "Poll",
+    "PollOption",
     "Problem",
     "SearchTweetsProduct",
     "TimelineBatch",
