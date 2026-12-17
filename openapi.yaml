@@ -223,6 +223,7 @@ components:
     Media:
       type: object
       properties:
+        id: { type: string, example: "2122748623834296321", description: The id of the media item on X. }
         type: { type: string, enum: [photo, video, animated_gif] }
         url:
           type: string
@@ -231,6 +232,51 @@ components:
         height: { type: integer }
         preview_image_url: { type: string, description: The still image of a video or a GIF. Absent for a photo. }
         duration_ms: { type: integer, description: The length of a video in milliseconds. Absent for a photo and a GIF. }
+        alt_text: { type: string, description: The text that the author set for the image. Absent when the author set none. }
+        variants:
+          type: array
+          items: { $ref: "#/components/schemas/MediaVariant" }
+          description: All the files of a video or a GIF, in the order of X. Absent for a photo.
+    MediaVariant:
+      type: object
+      required: [content_type, url]
+      properties:
+        content_type: { type: string, example: video/mp4, description: "`video/mp4`, or `application/x-mpegURL` for the HLS stream." }
+        bitrate: { type: integer, example: 2176000, description: Bits per second. Absent when X sends none, as for the HLS stream. }
+        url: { type: string }
+    MentionedUser:
+      type: object
+      properties:
+        id: { type: string, example: "783214" }
+        handle: { type: string, example: "X" }
+        name: { type: string, description: Absent when X does not send it, as in some search results. }
+    Poll:
+      type: object
+      required: [options, total_votes, is_final]
+      properties:
+        options: { type: array, items: { $ref: "#/components/schemas/PollOption" } }
+        total_votes: { type: integer, description: The sum of the votes of the options. }
+        ends_at: { type: string, format: date-time, description: When the poll ends (UTC). Absent when X does not send it. }
+        is_final: { type: boolean, description: "`true` when the poll has ended and the counts do not change." }
+        duration_minutes: { type: integer, description: The length of the poll in minutes. }
+        updated_at: { type: string, format: date-time, description: When X last counted the votes (UTC). Absent when X does not send it. }
+    PollOption:
+      type: object
+      required: [position, label, votes]
+      properties:
+        position: { type: integer, example: 1, description: The place of the option in the poll, from 1. }
+        label: { type: string }
+        votes: { type: integer }
+    Card:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, example: summary_large_image, description: "The kind of preview, as X names it: `summary`, `summary_large_image`, `player`, `unified_card` ..." }
+        url: { type: string, description: The page that the preview opens, with the t.co link expanded when the tweet has it. }
+        title: { type: string }
+        description: { type: string }
+        domain: { type: string, example: www.example.com }
+        image_url: { type: string, description: The largest image of the preview. }
     Tweet:
       type: object
       required: [id, text, created_at, collected_at, author_id]
@@ -258,6 +304,7 @@ components:
         conversation_id: { type: string }
         in_reply_to_id: { type: string }
         in_reply_to_user_id: { type: string }
+        in_reply_to_handle: { type: string, example: "X", description: "The handle of the account of `in_reply_to_user_id`. Absent when the tweet is no reply." }
         quoted_id: { type: string }
         quoted_tweet:
           allOf: [{ $ref: "#/components/schemas/Tweet" }]
@@ -280,7 +327,12 @@ components:
         media: { type: array, items: { $ref: "#/components/schemas/Media" } }
         urls: { type: array, items: { type: string } }
         hashtags: { type: array, items: { type: string } }
+        cashtags: { type: array, items: { type: string }, example: [TSLA, BTC], description: "The cashtags of the tweet without the `$`, in the order of the text." }
         mentions: { type: array, items: { type: string } }
+        mentioned_users:
+          type: array
+          items: { $ref: "#/components/schemas/MentionedUser" }
+          description: "The mentioned accounts with their ids, in the order of `mentions`. `mentions` stays a list of handles."
         is_retweet: { type: boolean }
         is_quote: { type: boolean }
         is_reply: { type: boolean }
@@ -305,6 +357,12 @@ components:
             edits_remaining: { type: integer }
             is_edit_eligible: { type: boolean }
             editable_until: { type: string, format: date-time }
+        poll:
+          allOf: [{ $ref: "#/components/schemas/Poll" }]
+          description: The poll of the tweet. Absent when the tweet has no poll.
+        card:
+          allOf: [{ $ref: "#/components/schemas/Card" }]
+          description: "The link preview of the tweet. Absent when the tweet has none, and for a poll (see `poll`)."
     Meta:
       type: object
       required: [items, credits_charged, balance_remaining, cache, request_id]
