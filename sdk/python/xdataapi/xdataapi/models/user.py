@@ -45,6 +45,14 @@ class User:
             empty, and
             `bio` is the notice of X ("@handle is temporarily unavailable because it violates the X ...
             policy."), not the words of the owner. The counts and `created_at` are those of the account.
+            `false` when X withholds the account only in some countries: see `withheld_in_countries`.
+        withheld_in_countries (list[str] | Unset): The countries (two-letter ISO 3166-1 codes, as X sends them) where X
+            withholds the account in
+            response to a legal demand. Outside these countries the profile and the tweets are visible, so
+            `withheld` is `false`. X puts its notice in place of the profile text for every reader, also
+            outside these countries: `bio` is the notice of X ("@handle has been withheld in TR in response to
+            a legal demand. Learn more."), not the words of the owner. Absent when X sends no list.
+             Example: ['TR'].
         age_restricted (bool | Unset): Only on a profile from `/v1/users/{handle}`, `/v1/users/id/{id}` and
             `/v1/users/batch`. `true`: X
             hides the account from a logged-out reader as age-restricted, and we read the profile with a
@@ -84,6 +92,7 @@ class User:
     verified: bool | Unset = UNSET
     protected: bool | Unset = UNSET
     withheld: bool | Unset = UNSET
+    withheld_in_countries: list[str] | Unset = UNSET
     age_restricted: bool | Unset = UNSET
     likes: int | Unset = UNSET
     listed: int | Unset = UNSET
@@ -130,6 +139,10 @@ class User:
         protected = self.protected
 
         withheld = self.withheld
+
+        withheld_in_countries: list[str] | Unset = UNSET
+        if not isinstance(self.withheld_in_countries, Unset):
+            withheld_in_countries = self.withheld_in_countries
 
         age_restricted = self.age_restricted
 
@@ -195,6 +208,8 @@ class User:
             field_dict["protected"] = protected
         if withheld is not UNSET:
             field_dict["withheld"] = withheld
+        if withheld_in_countries is not UNSET:
+            field_dict["withheld_in_countries"] = withheld_in_countries
         if age_restricted is not UNSET:
             field_dict["age_restricted"] = age_restricted
         if likes is not UNSET:
@@ -259,6 +274,8 @@ class User:
 
         withheld = d.pop("withheld", UNSET)
 
+        withheld_in_countries = cast(list[str], d.pop("withheld_in_countries", UNSET))
+
         age_restricted = d.pop("age_restricted", UNSET)
 
         likes = d.pop("likes", UNSET)
@@ -315,6 +332,7 @@ class User:
             verified=verified,
             protected=protected,
             withheld=withheld,
+            withheld_in_countries=withheld_in_countries,
             age_restricted=age_restricted,
             likes=likes,
             listed=listed,

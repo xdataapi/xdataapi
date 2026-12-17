@@ -19,9 +19,19 @@ export type User = {
      * `true`: X put its own notice in place of the profile text. `name` and `avatar_url` are empty, and
      * `bio` is the notice of X ("@handle is temporarily unavailable because it violates the X ...
      * policy."), not the words of the owner. The counts and `created_at` are those of the account.
+     * `false` when X withholds the account only in some countries: see `withheld_in_countries`.
      *
      */
     withheld?: boolean;
+    /**
+     * The countries (two-letter ISO 3166-1 codes, as X sends them) where X withholds the account in
+     * response to a legal demand. Outside these countries the profile and the tweets are visible, so
+     * `withheld` is `false`. X puts its notice in place of the profile text for every reader, also
+     * outside these countries: `bio` is the notice of X ("@handle has been withheld in TR in response to
+     * a legal demand. Learn more."), not the words of the owner. Absent when X sends no list.
+     *
+     */
+    withheld_in_countries?: Array<string>;
     /**
      * Only on a profile from `/v1/users/{handle}`, `/v1/users/id/{id}` and `/v1/users/batch`. `true`: X
      * hides the account from a logged-out reader as age-restricted, and we read the profile with a
