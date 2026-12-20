@@ -19,6 +19,7 @@ info:
     To watch many accounts, poll one list: one read covers all its members.
     Handle typeahead: `/v1/users/typeahead` gives the accounts whose handle or name starts with a text,
     for 1 credit per call.
+    Feedback: `POST /v1/feedback` reports a bug or a missing capability to the team, free.
     MCP: the same data is served to agents at `https://api.xdataapi.io/mcp` (Streamable HTTP, same key).
     Docs for agents: `https://xdataapi.io/llms.txt`.
 
@@ -135,7 +136,8 @@ components:
               Read public X data: profiles, tweets, timelines, threads, replies, quotes,
               retweeters, followers, following, lists and search. This is the only scope the API
               has, because there is no write path in the product: no posting, no direct
-              messages, no mutation of anything on X.
+              messages, no mutation of anything on X. The one write is a feedback report about
+              this API itself (`POST /v1/feedback`), which every key may send.
   parameters:
     cursor:
       name: cursor
@@ -586,6 +588,43 @@ components:
         was deleted or never existed, and X does not tell those two apart. Before 2026-11-16 the last group
         had no `reason`. A protected account is not a `not_found`: its profile comes back with
         `protected: true`.
+    Feedback:
+      description: |
+        One feedback report of your account: a bug, an idea or a missing capability, with the status the
+        team gave it and the team's note.
+      type: object
+      required: [id, kind, status, message, endpoint, request_id, note, created_at, updated_at]
+      properties:
+        id: { type: string, pattern: "^fb_[0-9a-f]{16}$", example: fb_3f9a0c41d2e87b65 }
+        kind: { type: string, enum: [bug, idea, missing_capability] }
+        status:
+          type: string
+          enum: [new, triaged, shipped, declined]
+          description: "`new` until the team reads it; `triaged` when it is on the list; `shipped` or `declined` at the end."
+        message: { type: string }
+        endpoint: { type: [string, "null"], description: The endpoint or tool the report is about, as you sent it. }
+        request_id: { type: [string, "null"], description: The `request_id` of the failed call, as you sent it. }
+        note: { type: [string, "null"], description: The note of the team, if any. }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FeedbackInput:
+      type: object
+      required: [kind, message]
+      properties:
+        kind:
+          type: string
+          enum: [bug, idea, missing_capability]
+          description: "`bug`: a call failed or gave wrong data. `idea`: an improvement. `missing_capability`: an endpoint or field you need does not exist."
+        message: { type: string, minLength: 1, maxLength: 4000, description: What happened or what is missing. Trimmed. }
+        endpoint: { type: string, maxLength: 200, example: "GET /v1/users/{handle}", description: The endpoint or MCP tool concerned. }
+        request_id: { type: string, maxLength: 100, description: The `request_id` of the call that failed. }
+    FeedbackList:
+      type: object
+      required: [data, request_id]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Feedback" } }
+        next_cursor: { type: string, description: The `id` of the last report of this page. Only when there are more. }
+        request_id: { type: string }
     ErrorBody:
       description: The failure itself. `code` is stable; match on it, never on `message`.
       type: object
@@ -730,6 +769,7 @@ tags:
   - { name: lists, description: The tweets and the members of an X list. }
   - { name: account, description: Your key and balance. }
   - { name: billing, description: Credit packs and checkout. }
+  - { name: feedback, description: "Report a bug or a missing capability, and read its status. Free, never charged; 10 requests a minute." }
 paths:
   /v1/me:
     get:
@@ -1309,3 +1349,78 @@ paths:
         "500": { $ref: "#/components/responses/ServerError" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Upstream" }
+  /v1/feedback:
+    post:
+      operationId: sendFeedback
+      tags: [feedback]
+      summary: Report a bug, an idea or a missing capability
+      description: |
+        Free, never charged, and it works at a zero balance. 10 requests a minute for the three feedback
+        endpoints together, and at most 50 reports a day for one account. Send one report per problem, with the
+        `request_id` of the failed call. AI agents get the same as the MCP tool `send_feedback`.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/FeedbackInput" } }
+      responses:
+        "201":
+          description: Report filed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, request_id]
+                properties:
+                  data:
+                    type: object
+                    required: [id, kind, status, created_at]
+                    properties:
+                      id: { type: string, example: fb_3f9a0c41d2e87b65 }
+                      kind: { type: string, enum: [bug, idea, missing_capability] }
+                      status: { type: string, enum: [new] }
+                      created_at: { type: string, format: date-time }
+                  request_id: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad kind, an empty or too long message, or a field too long. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooMany", description: "10 requests a minute, or 50 reports a day. Free." }
+        "500": { $ref: "#/components/responses/ServerError" }
+    get:
+      operationId: listFeedback
+      tags: [feedback]
+      summary: Your feedback reports
+      description: |
+        The reports of your account (all its keys), newest first. Free, never charged; 10 requests a minute for
+        the three feedback endpoints together. Use it to find the `id` of a report you sent before.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, triaged, shipped, declined] } }
+        - { name: limit, in: query, schema: { type: integer, default: 20, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, schema: { type: string }, description: The `next_cursor` of the page before. }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FeedbackList" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad status, limit or cursor. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /v1/feedback/{id}:
+    get:
+      operationId: getFeedback
+      tags: [feedback]
+      summary: One feedback report, with its status and note
+      description: Free, never charged; 10 requests a minute for the three feedback endpoints together.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^fb_[0-9a-f]{16}$" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, request_id]
+                properties:
+                  data: { $ref: "#/components/schemas/Feedback" }
+                  request_id: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound", description: No report with this id on your account. }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }

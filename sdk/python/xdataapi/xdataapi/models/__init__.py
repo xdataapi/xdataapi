@@ -12,11 +12,19 @@ from .create_checkout_response_200 import CreateCheckoutResponse200
 from .error import Error
 from .error_body import ErrorBody
 from .error_body_code import ErrorBodyCode
+from .feedback import Feedback
+from .feedback_input import FeedbackInput
+from .feedback_input_kind import FeedbackInputKind
+from .feedback_kind import FeedbackKind
+from .feedback_list import FeedbackList
+from .feedback_status import FeedbackStatus
+from .get_feedback_response_200 import GetFeedbackResponse200
 from .get_me_response_200 import GetMeResponse200
 from .get_tweets_body import GetTweetsBody
 from .get_users_body import GetUsersBody
 from .get_users_tweets_body import GetUsersTweetsBody
 from .id_page import IdPage
+from .list_feedback_status import ListFeedbackStatus
 from .list_packs_response_200 import ListPacksResponse200
 from .list_packs_response_200_data_item import ListPacksResponse200DataItem
 from .list_packs_response_200_rate_limits_item import ListPacksResponse200RateLimitsItem
@@ -31,6 +39,10 @@ from .poll import Poll
 from .poll_option import PollOption
 from .problem import Problem
 from .search_tweets_product import SearchTweetsProduct
+from .send_feedback_response_201 import SendFeedbackResponse201
+from .send_feedback_response_201_data import SendFeedbackResponse201Data
+from .send_feedback_response_201_data_kind import SendFeedbackResponse201DataKind
+from .send_feedback_response_201_data_status import SendFeedbackResponse201DataStatus
 from .timeline_batch import TimelineBatch
 from .tweet import Tweet
 from .tweet_batch import TweetBatch
@@ -62,11 +74,19 @@ __all__ = (
     "Error",
     "ErrorBody",
     "ErrorBodyCode",
+    "Feedback",
+    "FeedbackInput",
+    "FeedbackInputKind",
+    "FeedbackKind",
+    "FeedbackList",
+    "FeedbackStatus",
+    "GetFeedbackResponse200",
     "GetMeResponse200",
     "GetTweetsBody",
     "GetUsersBody",
     "GetUsersTweetsBody",
     "IdPage",
+    "ListFeedbackStatus",
     "ListPacksResponse200",
     "ListPacksResponse200DataItem",
     "ListPacksResponse200RateLimitsItem",
@@ -81,6 +101,10 @@ __all__ = (
     "PollOption",
     "Problem",
     "SearchTweetsProduct",
+    "SendFeedbackResponse201",
+    "SendFeedbackResponse201Data",
+    "SendFeedbackResponse201DataKind",
+    "SendFeedbackResponse201DataStatus",
     "TimelineBatch",
     "Tweet",
     "TweetBatch",

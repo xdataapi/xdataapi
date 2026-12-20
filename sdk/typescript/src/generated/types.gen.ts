@@ -506,6 +506,63 @@ export type TimelineBatch = BatchMeta & {
 export type NotFoundReason = 'suspended' | 'age_restricted' | 'deactivated' | 'unavailable' | 'nonexistent';
 
 /**
+ * One feedback report of your account: a bug, an idea or a missing capability, with the status the
+ * team gave it and the team's note.
+ *
+ */
+export type Feedback = {
+    id: string;
+    kind: 'bug' | 'idea' | 'missing_capability';
+    /**
+     * `new` until the team reads it; `triaged` when it is on the list; `shipped` or `declined` at the end.
+     */
+    status: 'new' | 'triaged' | 'shipped' | 'declined';
+    message: string;
+    /**
+     * The endpoint or tool the report is about
+     */
+    endpoint: string | null;
+    /**
+     * The `request_id` of the failed call
+     */
+    request_id: string | null;
+    /**
+     * The note of the team
+     */
+    note: string | null;
+    created_at: string;
+    updated_at: string;
+};
+
+export type FeedbackInput = {
+    /**
+     * `bug`: a call failed or gave wrong data. `idea`: an improvement. `missing_capability`: an endpoint or field you need does not exist.
+     */
+    kind: 'bug' | 'idea' | 'missing_capability';
+    /**
+     * What happened or what is missing. Trimmed.
+     */
+    message: string;
+    /**
+     * The endpoint or MCP tool concerned.
+     */
+    endpoint?: string;
+    /**
+     * The `request_id` of the call that failed.
+     */
+    request_id?: string;
+};
+
+export type FeedbackList = {
+    data: Array<Feedback>;
+    /**
+     * The `id` of the last report of this page. Only when there are more.
+     */
+    next_cursor?: string;
+    request_id: string;
+};
+
+/**
  * The failure itself. `code` is stable; match on it, never on `message`.
  */
 export type ErrorBody = {
@@ -2197,3 +2254,134 @@ export type GetRetweetersResponses = {
 };
 
 export type GetRetweetersResponse = GetRetweetersResponses[keyof GetRetweetersResponses];
+
+export type ListFeedbackData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'new' | 'triaged' | 'shipped' | 'declined';
+        limit?: number;
+        /**
+         * The `next_cursor` of the page before.
+         */
+        cursor?: string;
+    };
+    url: '/v1/feedback';
+};
+
+export type ListFeedbackErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+};
+
+export type ListFeedbackError = ListFeedbackErrors[keyof ListFeedbackErrors];
+
+export type ListFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: FeedbackList;
+};
+
+export type ListFeedbackResponse = ListFeedbackResponses[keyof ListFeedbackResponses];
+
+export type SendFeedbackData = {
+    body: FeedbackInput;
+    path?: never;
+    query?: never;
+    url: '/v1/feedback';
+};
+
+export type SendFeedbackErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+};
+
+export type SendFeedbackError = SendFeedbackErrors[keyof SendFeedbackErrors];
+
+export type SendFeedbackResponses = {
+    /**
+     * Report filed.
+     */
+    201: {
+        data: {
+            id: string;
+            kind: 'bug' | 'idea' | 'missing_capability';
+            status: 'new';
+            created_at: string;
+        };
+        request_id: string;
+    };
+};
+
+export type SendFeedbackResponse = SendFeedbackResponses[keyof SendFeedbackResponses];
+
+export type GetFeedbackData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/feedback/{id}';
+};
+
+export type GetFeedbackErrors = {
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * No such object, or it is private. Free.
+     */
+    404: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+};
+
+export type GetFeedbackError = GetFeedbackErrors[keyof GetFeedbackErrors];
+
+export type GetFeedbackResponses = {
+    /**
+     * OK
+     */
+    200: {
+        data: Feedback;
+        request_id: string;
+    };
+};
+
+export type GetFeedbackResponse = GetFeedbackResponses[keyof GetFeedbackResponses];

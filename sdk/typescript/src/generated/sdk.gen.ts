@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetListMembersData, GetListMembersErrors, GetListMembersResponses, GetListTweetsData, GetListTweetsErrors, GetListTweetsResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
+import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFeedbackData, GetFeedbackErrors, GetFeedbackResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetListMembersData, GetListMembersErrors, GetListMembersResponses, GetListTweetsData, GetListTweetsErrors, GetListTweetsResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListFeedbackData, ListFeedbackErrors, ListFeedbackResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, SendFeedbackData, SendFeedbackErrors, SendFeedbackResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -341,5 +341,47 @@ export const getQuotes = <ThrowOnError extends boolean = false>(options: Options
 export const getRetweeters = <ThrowOnError extends boolean = false>(options: Options<GetRetweetersData, ThrowOnError>): RequestResult<GetRetweetersResponses, GetRetweetersErrors, ThrowOnError> => (options.client ?? client).get<GetRetweetersResponses, GetRetweetersErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/tweets/{id}/retweeters',
+    ...options
+});
+
+/**
+ * Your feedback reports
+ *
+ * The reports of your account (all its keys), newest first. Free, never charged; 10 requests a minute for
+ * the three feedback endpoints together. Use it to find the `id` of a report you sent before.
+ *
+ */
+export const listFeedback = <ThrowOnError extends boolean = false>(options?: Options<ListFeedbackData, ThrowOnError>): RequestResult<ListFeedbackResponses, ListFeedbackErrors, ThrowOnError> => (options?.client ?? client).get<ListFeedbackResponses, ListFeedbackErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/feedback',
+    ...options
+});
+
+/**
+ * Report a bug, an idea or a missing capability
+ *
+ * Free, never charged, and it works at a zero balance. 10 requests a minute for the three feedback
+ * endpoints together, and at most 50 reports a day for one account. Send one report per problem, with the
+ * `request_id` of the failed call. AI agents get the same as the MCP tool `send_feedback`.
+ *
+ */
+export const sendFeedback = <ThrowOnError extends boolean = false>(options: Options<SendFeedbackData, ThrowOnError>): RequestResult<SendFeedbackResponses, SendFeedbackErrors, ThrowOnError> => (options.client ?? client).post<SendFeedbackResponses, SendFeedbackErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/feedback',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One feedback report, with its status and note
+ *
+ * Free, never charged; 10 requests a minute for the three feedback endpoints together.
+ */
+export const getFeedback = <ThrowOnError extends boolean = false>(options: Options<GetFeedbackData, ThrowOnError>): RequestResult<GetFeedbackResponses, GetFeedbackErrors, ThrowOnError> => (options.client ?? client).get<GetFeedbackResponses, GetFeedbackErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/feedback/{id}',
     ...options
 });

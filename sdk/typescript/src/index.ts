@@ -57,6 +57,9 @@ export function xdataapi(o: XdataapiOptions) {
     getRetweeters: bind(ops.getRetweeters),
     getListTweets: bind(ops.getListTweets),
     getListMembers: bind(ops.getListMembers),
+    sendFeedback: bind(ops.sendFeedback),
+    listFeedback: bind(ops.listFeedback),
+    getFeedback: bind(ops.getFeedback),
   };
 }
 
