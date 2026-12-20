@@ -16,6 +16,8 @@ from .tools import (
     GetFollowerIds,
     GetFollowers,
     GetFollowing,
+    GetListMembers,
+    GetListTweets,
     GetQuotes,
     GetReplies,
     GetRetweeters,
@@ -31,7 +33,7 @@ from .tools import (
     TypeaheadUsers,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "ALL_TOOLS",
@@ -39,6 +41,8 @@ __all__ = [
     "GetFollowerIds",
     "GetFollowers",
     "GetFollowing",
+    "GetListMembers",
+    "GetListTweets",
     "GetQuotes",
     "GetReplies",
     "GetRetweeters",

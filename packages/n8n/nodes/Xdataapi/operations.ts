@@ -5,7 +5,7 @@
  * file stays a thin loop over this table.
  */
 
-export type Resource = 'tweet' | 'user' | 'account';
+export type Resource = 'tweet' | 'user' | 'list' | 'account';
 
 export interface OperationSpec {
 	/** Value stored in the `operation` parameter. */
@@ -47,6 +47,12 @@ export interface Params {
 	/** The Replies tab of a profile: posts, reposts and replies of the user. */
 	replies?: boolean;
 	user?: string;
+	/** Numeric id of an X list, the number in x.com/i/lists/<id>. */
+	listId?: string;
+	/** Poll: only the posts newer than this post id. */
+	sinceId?: string;
+	/** Poll: only the posts created at this time or later (RFC 3339 or Unix seconds). */
+	since?: string;
 	count?: number;
 	cursor?: string;
 	fresh?: boolean;
@@ -79,9 +85,27 @@ export function segment(value: string): string {
 	return encodeURIComponent(clean);
 }
 
+/** A list id is digits only, as in x.com/i/lists/<id>. */
+export function listId(value: string): string {
+	const clean = String(value ?? '').trim();
+	if (!/^\d{1,19}$/.test(clean)) throw new Error('A list ID is the number in x.com/i/lists/<id>');
+	return clean;
+}
+
+/** since_id and since of a poll, left out when empty. */
+export function sinceQuery(p: Params): Record<string, string | undefined> {
+	const sinceId = p.sinceId?.trim();
+	if (sinceId && !/^\d{1,19}$/.test(sinceId)) throw new Error('Since ID must be a numeric post ID');
+	return { since_id: sinceId || undefined, since: p.since?.trim() || undefined };
+}
+
+const POLL =
+	' With Since ID or Since, only newer posts come back. A poll with no new post is free after the first pack; before it, it counts with the empty searches.';
+
 const paths = {
 	user: (p: Params) => segment(cleanHandle(p.user ?? '')),
 	tweet: (p: Params) => segment(String(p.tweetId ?? '')),
+	list: (p: Params) => listId(p.listId ?? ''),
 };
 
 export const OPERATIONS: Record<Resource, OperationSpec[]> = {
@@ -204,11 +228,14 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			displayName: 'Get Posts',
 			description: 'Get the latest posts of a user, newest first',
 			path: (p) => `/v1/users/${paths.user(p)}/tweets`,
-			query: (p) => ({ replies: p.replies || undefined }),
+			query: (p) => ({ replies: p.replies || undefined, ...sinceQuery(p) }),
 			paged: true,
 			pageMax: 100,
 			collection: 'data',
-			credits: '1 credit per post.',
+			credits:
+				'1 credit per post.' +
+				POLL +
+				' Polls of user timelines are limited to 10 a minute before the first pack, 30 after; to watch many accounts, poll a list.',
 		},
 		{
 			name: 'getMentions',
@@ -230,9 +257,13 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 				ids: cleanList(p.userIds ?? '', false),
 				count: p.perUser,
 				replies: p.replies || undefined,
+				...sinceQuery(p),
 			}),
 			collection: 'data',
-			credits: '1 credit per post. A user with no public posts costs nothing.',
+			credits:
+				'1 credit per post. A user with no public posts costs nothing.' +
+				POLL +
+				' Each user read from X is one poll of the poll limit.',
 		},
 		{
 			name: 'getFollowers',
@@ -263,6 +294,32 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			pageMax: 200,
 			collection: 'data',
 			credits: '0.1 credit per profile. X refuses this to some reading accounts; a 403 is free.',
+		},
+	],
+	list: [
+		{
+			name: 'getTweets',
+			displayName: 'Get Posts',
+			description: 'Get the latest posts of an X list, newest first',
+			path: (p) => `/v1/lists/${paths.list(p)}/tweets`,
+			query: (p) => sinceQuery(p),
+			paged: true,
+			pageMax: 100,
+			collection: 'data',
+			credits:
+				'1 credit per post. A missing or private list gives an empty page, free.' +
+				POLL +
+				' List polls have no per-minute limit, so one list is the way to watch many accounts.',
+		},
+		{
+			name: 'getMembers',
+			displayName: 'Get Members',
+			description: 'Get the accounts in an X list, as full profiles',
+			path: (p) => `/v1/lists/${paths.list(p)}/members`,
+			paged: true,
+			pageMax: 200,
+			collection: 'data',
+			credits: '0.1 credit per profile. A missing or private list gives an empty page, free.',
 		},
 	],
 	account: [

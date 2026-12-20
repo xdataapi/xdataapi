@@ -24,7 +24,7 @@ def test_every_named_function_exists():
 
 def test_the_tool_list_carries_all_of_them():
     tools = spec().to_tool_list()
-    assert len(tools) == 17
+    assert len(tools) == 19
     assert {t.metadata.name for t in tools} == set(XdataapiToolSpec.spec_functions)
 
 
@@ -216,6 +216,8 @@ READS = {
     "get_users": {"handles": ["vercel"]},
     "get_user_tweets": {"user": "vercel"},
     "get_users_tweets": {"ids": ["783214"]},
+    "get_list_tweets": {"id": "1477950212878618625"},
+    "get_list_members": {"id": "1477950212878618625"},
     "get_user_mentions": {"user": "vercel"},
     "get_tweet": {"id": "20"},
     "get_tweets": {"ids": ["20"]},
@@ -285,3 +287,55 @@ def test_search_says_what_an_empty_result_costs():
     text = search.metadata.description
     assert "after the first pack" in text
     assert "100 in 24 hours are free, then 1 credit each" in text
+
+
+@respx.mock
+def test_list_reads_path_count_and_since_id():
+    tweets = respx.get(f"{BASE}/v1/lists/1477950212878618625/tweets").mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    members = respx.get(f"{BASE}/v1/lists/1477950212878618625/members").mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    s = spec()
+    s.get_list_tweets("1477950212878618625")
+    assert "since_id" not in tweets.calls.last.request.url.params
+    s.get_list_tweets(" 1477950212878618625", count=100, since_id="2134680241628934623")
+    params = tweets.calls.last.request.url.params
+    assert params["count"] == "100" and params["since_id"] == "2134680241628934623"
+    s.get_list_members("1477950212878618625", count=200, cursor="c1")
+    params = members.calls.last.request.url.params
+    assert params["count"] == "200" and params["cursor"] == "c1"
+
+
+@respx.mock
+def test_a_bad_list_id_or_since_id_comes_back_as_data():
+    route = respx.route(method="GET", host="api.xdataapi.io").mock(return_value=httpx.Response(200, json={"data": []}))
+    s = spec()
+    assert s.get_list_tweets("../me")["error"]["code"] == "bad_request"
+    assert s.get_list_members("abc")["error"]["code"] == "bad_request"
+    assert s.get_user_tweets("x", since_id="nope")["error"]["code"] == "bad_request"
+    assert route.call_count == 0
+
+
+@respx.mock
+def test_timelines_send_since_only_when_asked():
+    one = respx.get(f"{BASE}/v1/users/x/tweets").mock(return_value=httpx.Response(200, json={"data": []}))
+    many = respx.get(f"{BASE}/v1/users/tweets/batch").mock(return_value=httpx.Response(200, json={"data": []}))
+    s = spec()
+    s.get_user_tweets("x")
+    assert "since_id" not in one.calls.last.request.url.params
+    s.get_user_tweets("x", since_id="20", since="2026-12-20T14:00:00Z")
+    params = one.calls.last.request.url.params
+    assert params["since_id"] == "20" and params["since"] == "2026-12-20T14:00:00Z"
+    s.get_users_tweets(ids=["783214"], since_id="20")
+    assert many.calls.last.request.url.params["since_id"] == "20"
+
+
+def test_only_the_poll_tools_take_since_id():
+    takes = {
+        t.metadata.name
+        for t in spec().to_tool_list()
+        if "since_id" in t.metadata.get_parameters_dict()["properties"]
+    }
+    assert takes == {"get_user_tweets", "get_users_tweets", "get_list_tweets"}

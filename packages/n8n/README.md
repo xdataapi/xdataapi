@@ -1,7 +1,8 @@
 # n8n-nodes-xdataapi
 
 An [n8n](https://n8n.io) community node for [xdataapi.io](https://xdataapi.io): read-only public X (Twitter)
-data. Profiles, posts, threads, replies, quotes, reposters, followers, and search with the x.com operators.
+data. Profiles, posts, threads, replies, quotes, reposters, followers, lists, polls for new posts, and search
+with the x.com operators.
 
 Read-only by design. No posting, no likes, no direct messages, no private data.
 Not affiliated with X Corp.
@@ -52,6 +53,13 @@ and no card. In n8n add an **xdataapi API** credential and paste the key. The cr
 | Get Follower IDs | Follower ids only, five times cheaper | 0.02 per id |
 | Get Following | Accounts a user follows | 0.1 per profile |
 
+**List**
+
+| Operation | Reads | Credits |
+|---|---|---|
+| Get Posts | Latest posts of an X list, by list ID (the number in `x.com/i/lists/<ID>`) | 1 per post |
+| Get Members | Accounts in an X list, as full profiles | 0.1 per profile |
+
 **Account**
 
 | Operation | Reads | Credits |
@@ -59,7 +67,8 @@ and no card. In n8n add an **xdataapi API** credential and paste the key. The cr
 | Get Balance | Credits left and the rate limit | free |
 
 Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
-Search, Get Mentions or Get Quotes requests in 24 hours are free, and each one after that costs 1 credit.
+Search, Get Mentions or Get Quotes requests or polls with no new post in 24 hours are free, and each one after
+that costs 1 credit.
 A repeated read inside the cache window costs half.
 
 ## What the node does for you
@@ -70,10 +79,17 @@ A repeated read inside the cache window costs half.
   takes no page size for them and sends the page X gives, so their last page can go past the limit.
 - **Return All** follows the cursor to the end, with a **Max Pages** stop (50 by default) so a runaway
   flow cannot empty the balance. Each page is the largest the API gives for the read: 200 for followers,
-  follower IDs, following and reposters, 100 for posts, 50 for search, mentions and quotes. So 50 pages
+  follower IDs, following, reposters and list members, 100 for posts, 50 for search, mentions and quotes. So 50 pages
   of followers are up to 10,000 profiles.
 - **Include Replies** (Get Posts, Get Posts of Many) reads the Replies tab of the profile: the posts,
   reposts and replies of the user. It is off by default, and then no replies come back.
+- **Since ID** and **Since** (User → Get Posts, Get Posts of Many, List → Get Posts) poll for new posts:
+  only the posts newer than the post ID, or created at the time or later, come back. Put the newest ID of
+  the last run in Since ID. Polls of user timelines that read X are limited to 10 a minute before the first
+  pack and 30 after; reads from the cache do not count. List polls have no such limit, so to watch many
+  accounts, put them in one public list and poll List → Get Posts.
+- **X Articles.** A post that links an X Article has an `article` field with the title, the preview text
+  and the cover.
 - **Include Response Metadata** adds `_meta` to every item with `credits_charged`, `balance_remaining`,
   `cache` and `next_cursor`, for flows that track spend.
 - **Skip Cache** is off by default. Turn it on only when the data must be seconds old; it costs double.

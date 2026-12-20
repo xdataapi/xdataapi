@@ -189,15 +189,49 @@ def _replies(each_user: bool = False) -> Any:
     )
 
 
+_POLL = (
+    " For a poll, send since_id (the newest post id you have) or since: only newer posts come back. "
+    "A poll with no new post is free after the first pack; before it, it counts with the empty "
+    "searches (100 in 24 hours free, then 1 credit each). Polls of user timelines that read X are "
+    "limited to 10 a minute before the first pack and 30 after; reads from the cache do not count. "
+    "To watch many accounts, poll one list with x_get_list_tweets."
+)
+
+
+def _since_id(each_user: bool = False) -> Any:
+    return Field(
+        default=None,
+        pattern=r"^\d{1,19}$",
+        description=(
+            "Only the posts newer than this post id"
+            + (", for every user" if each_user else "")
+            + ". Send the newest id you already have to poll for new posts."
+        ),
+    )
+
+
+def _since(each_user: bool = False) -> Any:
+    return Field(
+        default=None,
+        description=(
+            "Only the posts created at this time or later"
+            + (", for every user" if each_user else "")
+            + ": RFC 3339 (2026-12-20T14:00:00Z) or Unix seconds."
+        ),
+    )
+
+
 class _UserTweetsArgs(_PageArgs):
     replies: bool | None = _replies()
+    since_id: str | None = _since_id()
+    since: str | None = _since()
 
 
 class GetUserTweets(_UserPage):
     name: str = "x_get_user_tweets"
     description: str = (
         "Latest posts of one X user, newest first. No replies unless replies is true. Pages with "
-        "next_cursor. Costs 1 credit per post."
+        "next_cursor. Costs 1 credit per post." + _POLL
     )
     args_schema: type[BaseModel] = _UserTweetsArgs
 
@@ -210,9 +244,11 @@ class GetUserTweets(_UserPage):
         replies: bool | None = None,
         cursor: str | None = None,
         fresh: bool | None = None,
+        since_id: str | None = None,
+        since: str | None = None,
     ) -> tuple[str, dict[str, Any] | None]:
         path, params = super()._call(user, count=count, cursor=cursor, fresh=fresh)
-        return path, {**(params or {}), "replies": replies}
+        return path, {**(params or {}), "replies": replies, "since_id": since_id, "since": since}
 
 
 class _UsersTweetsArgs(BaseModel):
@@ -223,6 +259,8 @@ class _UsersTweetsArgs(BaseModel):
     )
     count: int | None = Field(default=None, ge=1, le=20, description="Posts for each user, 1 to 20. Default 3.")
     replies: bool | None = _replies(each_user=True)
+    since_id: str | None = _since_id(each_user=True)
+    since: str | None = _since(each_user=True)
     fresh: bool | None = Field(default=None, description="Skip the cache. Costs double.")
 
 
@@ -232,7 +270,9 @@ class GetUsersTweets(_Base):
         "Latest posts of up to 50 X users in ONE call, by numeric user id: count posts for each "
         "user, newest first, one entry per user. No replies unless replies is true. Prefer this over "
         "repeated x_get_user_tweets calls. Costs 1 credit per post; a user with no public posts is an "
-        "empty list and costs nothing."
+        "empty list and costs nothing. For a poll, send since_id or since: each entry has only the "
+        "newer posts, and each user read from X is one poll of the poll limit (10 a minute before the "
+        "first pack, 30 after); a user above it is a rate_limited entry in errors, free, to send again."
     )
     args_schema: type[BaseModel] = _UsersTweetsArgs
 
@@ -242,6 +282,8 @@ class GetUsersTweets(_Base):
         count: int | None = None,
         replies: bool | None = None,
         fresh: bool | None = None,
+        since_id: str | None = None,
+        since: str | None = None,
     ) -> tuple[str, dict[str, Any] | None]:
         clean = [str(i).strip() for i in ids]
         if not clean or any(not _USER_ID.match(i) for i in clean):
@@ -254,6 +296,88 @@ class GetUsersTweets(_Base):
             "ids": ",".join(clean),
             "count": per_user,
             "replies": replies,
+            "since_id": since_id,
+            "since": since,
+            "fresh": fresh,
+        }
+
+
+# --- lists ---------------------------------------------------------------
+
+
+def _list_id() -> Any:
+    return Field(
+        pattern=r"^\d{1,19}$",
+        description="Numeric list id, the number in x.com/i/lists/<id>.",
+    )
+
+
+def _list_seg(id: str) -> str:
+    clean = str(id).strip()
+    if not _USER_ID.match(clean):
+        raise ValueError("id must be a numeric list id")
+    return clean
+
+
+class _ListTweetsArgs(BaseModel):
+    id: str = _list_id()
+    count: int | None = _count(20, 100)
+    since_id: str | None = _since_id()
+    since: str | None = _since()
+    cursor: str | None = Field(default=None, description="next_cursor from the previous page.")
+    fresh: bool | None = Field(default=None, description="Skip the cache. Costs double.")
+
+
+class GetListTweets(_Base):
+    name: str = "x_get_list_tweets"
+    description: str = (
+        "Latest posts of an X list, newest first, as the list page on x.com shows them. Costs 1 credit "
+        "per post. The best way to watch many accounts: put them in one public list and poll it with "
+        "since_id (the newest post id you have); list polls have no per-minute poll limit. A poll with "
+        "no new post is free after the first pack; before it, it counts with the empty searches. A "
+        "list that does not exist or is private gives an empty page, free. Pages with next_cursor."
+    )
+    args_schema: type[BaseModel] = _ListTweetsArgs
+
+    def _call(
+        self,
+        id: str,
+        count: int | None = None,
+        since_id: str | None = None,
+        since: str | None = None,
+        cursor: str | None = None,
+        fresh: bool | None = None,
+    ) -> tuple[str, dict[str, Any] | None]:
+        return f"/v1/lists/{_list_seg(id)}/tweets", {
+            "count": self.client.cap(count),
+            "since_id": since_id,
+            "since": since,
+            "cursor": cursor,
+            "fresh": fresh,
+        }
+
+
+class _ListMembersArgs(BaseModel):
+    id: str = _list_id()
+    count: int | None = _count(50, 200)
+    cursor: str | None = Field(default=None, description="next_cursor from the previous page.")
+    fresh: bool | None = Field(default=None, description="Skip the cache. Costs double.")
+
+
+class GetListMembers(_Base):
+    name: str = "x_get_list_members"
+    description: str = (
+        "Accounts in an X list, as full profiles. Costs 0.1 credit per profile. A list that does not "
+        "exist or is private gives an empty page, free. Pages with next_cursor."
+    )
+    args_schema: type[BaseModel] = _ListMembersArgs
+
+    def _call(
+        self, id: str, count: int | None = None, cursor: str | None = None, fresh: bool | None = None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return f"/v1/lists/{_list_seg(id)}/members", {
+            "count": self.client.cap(count),
+            "cursor": cursor,
             "fresh": fresh,
         }
 
@@ -515,6 +639,8 @@ ALL_TOOLS: tuple[type[_Base], ...] = (
     GetUsers,
     GetUserTweets,
     GetUsersTweets,
+    GetListTweets,
+    GetListMembers,
     GetUserMentions,
     GetTweet,
     GetTweets,

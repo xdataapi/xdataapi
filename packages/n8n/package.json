@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-xdataapi",
-  "version": "0.3.2",
-  "description": "n8n node for xdataapi.io, a twitterapi.io alternative: read-only public X (Twitter) profiles, posts, threads, followers and search",
+  "version": "0.4.0",
+  "description": "n8n node for xdataapi.io, a twitterapi.io alternative: read-only public X (Twitter) profiles, posts, threads, followers, lists, polls and search",
   "keywords": [
     "n8n-community-node-package",
     "n8n",

@@ -6,6 +6,8 @@ import respx
 
 from langchain_xdataapi import (
     GetBalance,
+    GetListMembers,
+    GetListTweets,
     GetTweets,
     GetUser,
     GetUserMentions,
@@ -236,8 +238,8 @@ async def test_the_async_path_calls_the_same_url():
 def test_the_toolkit_offers_every_tool_once():
     tools = XdataapiToolkit.from_api_key("xd_live_test").get_tools()
     names = [t.name for t in tools]
-    assert len(names) == 17
-    assert len(set(names)) == 17
+    assert len(names) == 19
+    assert len(set(names)) == 19
     assert "x_search_tweets" in names
 
 
@@ -316,3 +318,67 @@ def test_only_the_timeline_tools_take_replies():
 def test_search_says_that_only_100_empty_results_a_day_are_free_before_the_first_pack():
     text = SearchTweets(client=client()).description
     assert "An empty result is free after the first pack; before it, 100 in 24 hours are free" in text
+
+
+@respx.mock
+def test_list_tweets_path_count_and_since_id():
+    route = respx.get(f"{BASE}/v1/lists/1477950212878618625/tweets").mock(
+        return_value=httpx.Response(200, json={"data": [], "credits_charged": 0})
+    )
+    GetListTweets(client=client()).invoke({"id": "1477950212878618625"})
+    params = route.calls.last.request.url.params
+    assert "since_id" not in params and "since" not in params
+    GetListTweets(client=client()).invoke(
+        {"id": "1477950212878618625", "count": 100, "since_id": "2134680241628934623"}
+    )
+    params = route.calls.last.request.url.params
+    assert params["count"] == "100"
+    assert params["since_id"] == "2134680241628934623"
+
+
+@respx.mock
+def test_list_members_path_and_count():
+    route = respx.get(f"{BASE}/v1/lists/1477950212878618625/members").mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    GetListMembers(client=client()).invoke({"id": "1477950212878618625", "count": 200, "cursor": "c1"})
+    params = route.calls.last.request.url.params
+    assert params["count"] == "200" and params["cursor"] == "c1"
+
+
+def test_a_list_id_is_numeric():
+    with pytest.raises(Exception):
+        GetListTweets(client=client()).invoke({"id": "../me"})
+    with pytest.raises(ValueError, match="numeric list id"):
+        GetListTweets(client=client())._call(id="../me")
+    with pytest.raises(ValueError, match="numeric list id"):
+        GetListMembers(client=client())._call(id="abc")
+
+
+@respx.mock
+def test_timelines_send_since_only_when_asked():
+    one = respx.get(f"{BASE}/v1/users/x/tweets").mock(return_value=httpx.Response(200, json={"data": []}))
+    many = respx.get(f"{BASE}/v1/users/tweets/batch").mock(return_value=httpx.Response(200, json={"data": []}))
+    GetUserTweets(client=client()).invoke({"user": "x"})
+    assert "since_id" not in one.calls.last.request.url.params
+    GetUserTweets(client=client()).invoke({"user": "x", "since_id": "20", "since": "2026-12-20T14:00:00Z"})
+    params = one.calls.last.request.url.params
+    assert params["since_id"] == "20" and params["since"] == "2026-12-20T14:00:00Z"
+    GetUsersTweets(client=client()).invoke({"ids": ["813286"], "since_id": "20"})
+    assert many.calls.last.request.url.params["since_id"] == "20"
+    with pytest.raises(Exception):
+        GetUserTweets(client=client()).invoke({"user": "x", "since_id": "not-an-id"})
+
+
+def test_only_the_poll_tools_take_since_id():
+    tools = XdataapiToolkit.from_api_key("xd_live_test").get_tools()
+    assert sorted(t.name for t in tools if "since_id" in t.args) == [
+        "x_get_list_tweets",
+        "x_get_user_tweets",
+        "x_get_users_tweets",
+    ]
+
+
+def test_the_timeline_tool_points_to_a_list_for_many_accounts():
+    assert "x_get_list_tweets" in GetUserTweets(client=client()).description
+    assert "10 a minute" in GetUserTweets(client=client()).description

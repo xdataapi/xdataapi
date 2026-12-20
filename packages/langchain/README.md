@@ -1,7 +1,8 @@
 # langchain-xdataapi
 
 LangChain tools for [xdataapi.io](https://xdataapi.io): read-only public X (Twitter) data.
-Profiles, posts, threads, replies, quotes, reposters, followers, and search with the x.com operators.
+Profiles, posts, threads, replies, quotes, reposters, followers, lists, polls for new posts, and search
+with the x.com operators.
 
 Read-only by design. No posting, no likes, no direct messages, no private data.
 Not affiliated with X Corp.
@@ -51,6 +52,8 @@ print(search.invoke({"q": "from:vercel since:2026-09-01", "count": 10}))
 | `x_get_users` | Up to 100 profiles in one call, by `handles` or by `ids` | 1 per profile |
 | `x_get_user_tweets` | Latest posts of a user; with `replies=True`, also the replies | 1 per post |
 | `x_get_users_tweets` | Latest posts of up to 50 users in one call, by `ids`; `replies=True` as above | 1 per post |
+| `x_get_list_tweets` | Latest posts of an X list, by list `id` | 1 per post |
+| `x_get_list_members` | Accounts in an X list, as profiles | 0.1 per profile |
 | `x_get_user_mentions` | Posts that mention a user | 1 per post |
 | `x_get_tweet` | One post | 1 |
 | `x_get_tweets` | Up to 100 posts in one call | 1 per post |
@@ -64,10 +67,19 @@ print(search.invoke({"q": "from:vercel since:2026-09-01", "count": 10}))
 | `x_get_balance` | Credits left and rate limit | free |
 
 Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
-`x_search_tweets`, `x_get_user_mentions` or `x_get_quotes` calls in 24 hours are free, and each one after that
-costs 1 credit. A repeated read inside the cache window costs half.
+`x_search_tweets`, `x_get_user_mentions` or `x_get_quotes` calls or polls with no new post in 24 hours are
+free, and each one after that costs 1 credit. A repeated read inside the cache window costs half.
 Every response carries `credits_charged` and `balance_remaining`, so the model can see the budget shrink
 and stop on its own.
+
+## Polls for new posts
+
+`x_get_user_tweets`, `x_get_users_tweets` and `x_get_list_tweets` take `since_id` (the newest post id you have) or
+`since` (an RFC 3339 time or Unix seconds). Only the newer posts come back. Polls of user timelines that read X are
+limited to 10 a minute before the first pack and 30 after; reads from the cache do not count. List polls have no
+such limit, so to watch many accounts, put them in one public list and poll `x_get_list_tweets`.
+
+A post that links an X Article has an `article` field with the title, the preview text and the cover.
 
 ## Spending guards
 

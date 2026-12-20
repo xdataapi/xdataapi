@@ -1,7 +1,7 @@
 [project]
 name = "llama-index-tools-xdataapi"
-version = "0.3.0"
-description = "LlamaIndex tool spec for xdataapi.io: read-only public X (Twitter) profiles, tweets, threads, followers and search."
+version = "0.4.0"
+description = "LlamaIndex tool spec for xdataapi.io: read-only public X (Twitter) profiles, tweets, threads, followers, lists, polls and search."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

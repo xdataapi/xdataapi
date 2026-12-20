@@ -34,6 +34,23 @@ class _BadArgument(ValueError):
     """An argument no request can be built from."""
 
 
+def _since_id(value: Optional[str]) -> Optional[str]:
+    """A since_id is a post id: digits only, sent as a string."""
+    if value is None:
+        return None
+    clean = str(value).strip()
+    if not _USER_ID.match(clean):
+        raise _BadArgument("since_id must be a numeric post id")
+    return clean
+
+
+def _list_id(value: Any) -> str:
+    clean = str(value).strip()
+    if not _USER_ID.match(clean):
+        raise _BadArgument("id must be a numeric list id, the number in x.com/i/lists/<id>")
+    return clean
+
+
 def _seg(value: Any) -> str:
     """One URL path segment. The value comes from a model, so nothing in it may
     act as a path: a slash is sent percent-encoded, and a segment that is empty
@@ -58,7 +75,7 @@ def _repairable(fn: Callable[..., dict]) -> Callable[..., dict]:
 
 
 class XdataapiToolSpec(BaseToolSpec):
-    """Read public X (Twitter) data: profiles, posts, threads, followers, search.
+    """Read public X (Twitter) data: profiles, posts, threads, followers, lists, search.
 
     Read-only. No posting, no likes, no direct messages, no private data.
 
@@ -76,6 +93,8 @@ class XdataapiToolSpec(BaseToolSpec):
         "get_users",
         "get_user_tweets",
         "get_users_tweets",
+        "get_list_tweets",
+        "get_list_members",
         "get_user_mentions",
         "get_tweet",
         "get_tweets",
@@ -319,20 +338,32 @@ class XdataapiToolSpec(BaseToolSpec):
         cursor: Optional[str] = None,
         replies: Optional[bool] = None,
         fresh: Optional[bool] = None,
+        since_id: Optional[str] = None,
+        since: Optional[str] = None,
     ) -> dict:
         """Read the latest posts of one X user, newest first. Costs 1 credit per post.
 
-        No replies unless replies is true.
+        No replies unless replies is true. Polls: 10/min before the first pack,
+        30/min after. For many users, poll a list (get_list_tweets).
 
         Args:
             user: X handle (with or without @) or numeric user id.
             count: Results on this page, 1 to 100. Default 20; send 100 for a full page.
             cursor: next_cursor from the previous page.
-            replies: True: the Replies tab, the posts, reposts and replies of the
-                user; only posts by the user. Send the same value with the cursor.
+            replies: True: the Replies tab, with replies. Same value with the cursor.
             fresh: Skip the cache. Costs double.
+            since_id: Poll: only posts newer than this post id.
+            since: Poll: only posts from this time (RFC 3339 or Unix seconds).
         """
-        return self._page(f"/v1/users/{_seg(_handle(user))}/tweets", count, cursor, fresh, replies=replies)
+        return self._page(
+            f"/v1/users/{_seg(_handle(user))}/tweets",
+            count,
+            cursor,
+            fresh,
+            replies=replies,
+            since_id=_since_id(since_id),
+            since=since,
+        )
 
     def get_users_tweets(
         self,
@@ -340,19 +371,22 @@ class XdataapiToolSpec(BaseToolSpec):
         count: Optional[int] = None,
         replies: Optional[bool] = None,
         fresh: Optional[bool] = None,
+        since_id: Optional[str] = None,
+        since: Optional[str] = None,
     ) -> dict:
         """Read the latest posts of up to 50 X users in ONE call, by user id.
 
         One entry per user, newest first. No replies unless replies is true.
-        Prefer this over repeated get_user_tweets calls. Costs 1 credit per post;
-        a user with no public posts is an empty list and costs nothing.
+        Costs 1 credit per post; a user with no public posts costs nothing.
 
         Args:
             ids: Numeric user ids, at most 50. get_users gives the id of a handle.
             count: Posts for each user, 1 to 20. Default 3.
-            replies: True: the Replies tab of each user, with the replies; only
-                posts by the user.
+            replies: True: the Replies tab of each user, with the replies.
             fresh: Skip the cache. Costs double.
+            since_id: Poll: only posts newer than this post id. A user over the
+                poll limit is a rate_limited entry in errors, free.
+            since: Poll: only posts from this time (RFC 3339 or Unix seconds).
         """
         clean = [str(i).strip() for i in ids]
         if not clean or not all(_USER_ID.match(i) for i in clean):
@@ -365,8 +399,65 @@ class XdataapiToolSpec(BaseToolSpec):
         per_user = self.client.cap(count if count is not None else 3)
         return self.client.get(
             "/v1/users/tweets/batch",
-            {"ids": ",".join(clean), "count": per_user, "replies": replies, "fresh": fresh},
+            {
+                "ids": ",".join(clean),
+                "count": per_user,
+                "replies": replies,
+                "since_id": _since_id(since_id),
+                "since": since,
+                "fresh": fresh,
+            },
         )
+
+    # --- lists -----------------------------------------------------------
+
+    @_repairable
+    def get_list_tweets(
+        self,
+        id: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        since_id: Optional[str] = None,
+        since: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
+        """Read the latest posts of an X list, newest first. Costs 1 credit per post.
+
+        To watch many accounts, put them in one public list and poll it with
+        since_id; list polls have no per-minute limit. A missing or private list
+        gives an empty page, free.
+
+        Args:
+            id: Numeric list id, the number in x.com/i/lists/<id>.
+            count: Results on this page, 1 to 100. Default 20; send 100 for a full page.
+            cursor: next_cursor from the previous page.
+            since_id: Poll: only posts newer than this post id.
+            since: Poll: only posts from this time (RFC 3339 or Unix seconds).
+            fresh: Skip the cache. Costs double.
+        """
+        return self._page(
+            f"/v1/lists/{_list_id(id)}/tweets", count, cursor, fresh, since_id=_since_id(since_id), since=since
+        )
+
+    @_repairable
+    def get_list_members(
+        self,
+        id: str,
+        count: Optional[int] = None,
+        cursor: Optional[str] = None,
+        fresh: Optional[bool] = None,
+    ) -> dict:
+        """Read the accounts in an X list as full profiles. Costs 0.1 credit per profile.
+
+        A missing or private list gives an empty page, free.
+
+        Args:
+            id: Numeric list id, the number in x.com/i/lists/<id>.
+            count: Results on this page, 1 to 200. Default 50; send 200 for a full page.
+            cursor: next_cursor from the previous page.
+            fresh: Skip the cache. Costs double.
+        """
+        return self._page(f"/v1/lists/{_list_id(id)}/members", count, cursor, fresh)
 
     @_repairable
     def get_followers(

@@ -27,7 +27,8 @@ export class Xdataapi implements INodeType {
 		group: ['input'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Read public X (Twitter) data: profiles, handle search, posts, mentions, threads, followers and search',
+		description:
+			'Read public X (Twitter) data: profiles, handle search, posts, mentions, threads, followers, lists, polls and search',
 		defaults: { name: 'xdataapi' },
 		inputs: ['main'] as unknown as INodeTypeDescription['inputs'],
 		outputs: ['main'] as unknown as INodeTypeDescription['outputs'],
@@ -43,10 +44,11 @@ export class Xdataapi implements INodeType {
 				options: [
 					{ name: 'Post', value: 'tweet' },
 					{ name: 'User', value: 'user' },
+					{ name: 'List', value: 'list' },
 					{ name: 'Account', value: 'account' },
 				],
 			},
-			...(['tweet', 'user', 'account'] as const).map((resource) => ({
+			...(['tweet', 'user', 'list', 'account'] as const).map((resource) => ({
 				displayName: 'Operation',
 				name: 'operation',
 				type: 'options' as const,
@@ -176,6 +178,40 @@ export class Xdataapi implements INodeType {
 				displayOptions: { show: { resource: ['user'], operation: userOperations } },
 			},
 			{
+				displayName: 'List ID',
+				name: 'listId',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: '1477950212878618625',
+				description: 'Numeric ID of the list, the number in x.com/i/lists/<ID>',
+				displayOptions: { show: { resource: ['list'] } },
+			},
+			{
+				displayName: 'Since ID',
+				name: 'sinceId',
+				type: 'string',
+				default: '',
+				placeholder: '2134680241628934623',
+				description:
+					'Poll for new posts: only the posts newer than this post ID come back. Use the newest ID from the last run. Leave empty for the latest posts.',
+				displayOptions: {
+					show: { resource: ['user', 'list'], operation: ['getTweets', 'getManyTweets'] },
+				},
+			},
+			{
+				displayName: 'Since',
+				name: 'since',
+				type: 'string',
+				default: '',
+				placeholder: '2026-12-20T14:00:00Z',
+				description:
+					'Poll for new posts: only the posts created at this time or later. RFC 3339 time or Unix seconds. Leave empty for no time filter.',
+				displayOptions: {
+					show: { resource: ['user', 'list'], operation: ['getTweets', 'getManyTweets'] },
+				},
+			},
+			{
 				displayName: 'Include Replies',
 				name: 'replies',
 				type: 'boolean',
@@ -192,7 +228,10 @@ export class Xdataapi implements INodeType {
 				description:
 					'Whether to follow the cursor until the data runs out. Every page costs credits, so set a Limit while you are building the flow.',
 				displayOptions: {
-					show: { resource: ['tweet', 'user'], operation: [...paged('tweet'), ...paged('user')] },
+					show: {
+						resource: ['tweet', 'user', 'list'],
+						operation: [...paged('tweet'), ...paged('user'), ...paged('list')],
+					},
 				},
 			},
 			{
@@ -204,8 +243,8 @@ export class Xdataapi implements INodeType {
 				description: 'Max number of results to return',
 				displayOptions: {
 					show: {
-						resource: ['tweet', 'user'],
-						operation: [...paged('tweet'), ...paged('user')],
+						resource: ['tweet', 'user', 'list'],
+						operation: [...paged('tweet'), ...paged('user'), ...paged('list')],
 						returnAll: [false],
 					},
 				},
@@ -216,7 +255,7 @@ export class Xdataapi implements INodeType {
 				type: 'collection',
 				placeholder: 'Add option',
 				default: {},
-				displayOptions: { show: { resource: ['tweet', 'user'] } },
+				displayOptions: { show: { resource: ['tweet', 'user', 'list'] } },
 				options: [
 					{
 						displayName: 'Skip Cache',
@@ -274,6 +313,9 @@ export class Xdataapi implements INodeType {
 							? (this.getNodeParameter('perUser', i, 3) as number)
 							: undefined,
 					user: this.getNodeParameter('user', i, '') as string,
+					listId: this.getNodeParameter('listId', i, '') as string,
+					sinceId: this.getNodeParameter('sinceId', i, '') as string,
+					since: this.getNodeParameter('since', i, '') as string,
 					replies: this.getNodeParameter('replies', i, false) === true,
 					fresh: options.fresh === true ? true : undefined,
 				};

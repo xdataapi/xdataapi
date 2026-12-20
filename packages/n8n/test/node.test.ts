@@ -80,7 +80,7 @@ describe('the operation table', () => {
 	it('gives each paged read the largest page of openapi.yaml, and none to a read with no count', () => {
 		const maxima = openapiPageMax();
 		expect(maxima.size).toBeGreaterThan(15);
-		const sample = { user: 'u', tweetId: '1', handle: 'h', userId: '1' };
+		const sample = { user: 'u', tweetId: '1', handle: 'h', userId: '1', listId: '1' };
 		const checked: string[] = [];
 		for (const specs of Object.values(OPERATIONS)) {
 			for (const spec of specs) {
@@ -104,6 +104,8 @@ describe('the operation table', () => {
 			'/v1/users/{user}/followers 200',
 			'/v1/users/{user}/followers/ids 200',
 			'/v1/users/{user}/following 200',
+			'/v1/lists/{id}/tweets 100',
+			'/v1/lists/{id}/members 200',
 		]);
 	});
 
@@ -125,7 +127,7 @@ describe('the operation table', () => {
 
 	it('offers every read the API has', () => {
 		const names = Object.values(OPERATIONS).flat().length;
-		expect(names).toBe(19);
+		expect(names).toBe(21);
 	});
 });
 
@@ -472,5 +474,66 @@ describe('replies', () => {
 		);
 		await run(ctx);
 		expect(requests[0].qs).toEqual({ count: 5 });
+	});
+});
+
+describe('lists and polls', () => {
+	it('reads the posts of a list a page at a time, at most 100 to a page', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'list', operation: 'getTweets', listId: ' 1477950212878618625 ', limit: 150 },
+			[{ data: [{ id: '1' }], next_cursor: 'c1' }, { data: [{ id: '2' }] }],
+		);
+		const out = await run(ctx);
+		expect(requests[0].url).toBe('/v1/lists/1477950212878618625/tweets');
+		expect(requests[0].qs).toEqual({ count: 100 });
+		expect(out).toHaveLength(2);
+	});
+
+	it('reads the members of a list, at most 200 to a page', async () => {
+		const { ctx, requests } = context(
+			{ resource: 'list', operation: 'getMembers', listId: '1477950212878618625', returnAll: true },
+			[{ data: [{ handle: 'a' }] }],
+		);
+		await run(ctx);
+		expect(requests[0].url).toBe('/v1/lists/1477950212878618625/members');
+		expect(requests[0].qs).toEqual({ count: 200 });
+	});
+
+	it('refuses a list ID that is not a number', async () => {
+		const { ctx, requests } = context({ resource: 'list', operation: 'getTweets', listId: '../me' }, [{ data: [] }]);
+		await expect(run(ctx)).rejects.toThrow(/list ID/);
+		expect(requests).toHaveLength(0);
+	});
+
+	it('sends since_id and since only when they are set', async () => {
+		const empty = context({ resource: 'user', operation: 'getTweets', user: 'x', sinceId: '', since: '' }, [{ data: [] }]);
+		await run(empty.ctx);
+		expect(empty.requests[0].qs).toEqual({ count: 20 });
+
+		const one = context(
+			{ resource: 'user', operation: 'getTweets', user: 'x', sinceId: ' 20 ', since: '2026-12-20T14:00:00Z' },
+			[{ data: [] }],
+		);
+		await run(one.ctx);
+		expect(one.requests[0].qs).toMatchObject({ since_id: '20', since: '2026-12-20T14:00:00Z' });
+
+		const many = context({ resource: 'user', operation: 'getManyTweets', userIds: '783214', sinceId: '20' }, [{ data: [] }]);
+		await run(many.ctx);
+		expect(many.requests[0].qs).toMatchObject({ ids: '783214', since_id: '20' });
+
+		const list = context({ resource: 'list', operation: 'getTweets', listId: '1', sinceId: '20' }, [{ data: [] }]);
+		await run(list.ctx);
+		expect(list.requests[0].qs).toMatchObject({ since_id: '20' });
+	});
+
+	it('refuses a Since ID that is not a post ID', async () => {
+		const { ctx, requests } = context({ resource: 'user', operation: 'getTweets', user: 'x', sinceId: 'abc' }, [{ data: [] }]);
+		await expect(run(ctx)).rejects.toThrow(/Since ID/);
+		expect(requests).toHaveLength(0);
+	});
+
+	it('says the poll limit on the user timeline and points to a list', () => {
+		expect(findOperation('user', 'getTweets').credits).toMatch(/10 a minute before the first pack, 30 after/);
+		expect(findOperation('list', 'getTweets').credits).toMatch(/no per-minute limit/);
 	});
 });
