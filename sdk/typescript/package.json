@@ -1,7 +1,7 @@
 {
   "name": "xdataapi",
-  "version": "0.6.4",
-  "description": "TypeScript client for the xdataapi.io API: read-only X (Twitter) profiles, tweets, threads, search.",
+  "version": "0.6.5",
+  "description": "TypeScript client for the xdataapi.io API, a twitterapi.io alternative: read-only X (Twitter) profiles, tweets, threads, search.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,7 +33,9 @@
     "x-api",
     "mcp",
     "agent",
-    "llm"
+    "llm",
+    "twitterapi-io",
+    "twitterapi-alternative"
   ],
   "bugs": {
     "url": "https://github.com/xdataapi/xdataapi/issues"

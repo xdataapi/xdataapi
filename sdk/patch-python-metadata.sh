@@ -27,7 +27,7 @@ text = path.read_text()
 
 # Description and keywords, so a search for the product finds the package.
 DESCRIPTION = (
-    'description = "Python client for the xdataapi.io API: read-only X (Twitter) profiles, tweets, threads, search."\n'
+    'description = "Python client for the xdataapi.io API, a twitterapi.io alternative: read-only X (Twitter) profiles, tweets, threads, search."\n'
 )
 IDENTITY = (
     'license = "MIT"\n'
@@ -35,7 +35,7 @@ IDENTITY = (
     'homepage = "https://xdataapi.io/docs/sdks"\n'
     'repository = "https://github.com/xdataapi/xdataapi"\n'
     'documentation = "https://xdataapi.io/docs"\n'
-    'keywords = ["twitter", "x", "api", "tweets", "sdk", "xdataapi", "twitter-api", "x-api", "mcp", "agent", "llm"]\n'
+    'keywords = ["twitter", "x", "api", "tweets", "sdk", "xdataapi", "twitter-api", "x-api", "mcp", "agent", "llm", "twitterapi-io", "twitterapi-alternative"]\n'
 )
 URLS = '''
 [tool.poetry.urls]

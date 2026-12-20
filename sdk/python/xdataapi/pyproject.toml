@@ -1,14 +1,14 @@
 [tool.poetry]
 name = "xdataapi"
-version = "0.6.4"
-description = "Python client for the xdataapi.io API: read-only X (Twitter) profiles, tweets, threads, search."
+version = "0.6.5"
+description = "Python client for the xdataapi.io API, a twitterapi.io alternative: read-only X (Twitter) profiles, tweets, threads, search."
 authors = []
 license = "MIT"
 readme = "README.md"
 homepage = "https://xdataapi.io/docs/sdks"
 repository = "https://github.com/xdataapi/xdataapi"
 documentation = "https://xdataapi.io/docs"
-keywords = ["twitter", "x", "api", "tweets", "sdk", "xdataapi", "twitter-api", "x-api", "mcp", "agent", "llm"]
+keywords = ["twitter", "x", "api", "tweets", "sdk", "xdataapi", "twitter-api", "x-api", "mcp", "agent", "llm", "twitterapi-io", "twitterapi-alternative"]
 packages = [
     { include = "xdataapi" },
 ]
