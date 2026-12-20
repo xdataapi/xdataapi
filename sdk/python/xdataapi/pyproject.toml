@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "xdataapi"
-version = "0.6.5"
+version = "0.7.0"
 description = "Python client for the xdataapi.io API, a twitterapi.io alternative: read-only X (Twitter) profiles, tweets, threads, search."
 authors = []
 license = "MIT"
