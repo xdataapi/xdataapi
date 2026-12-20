@@ -10,6 +10,7 @@ from attrs import field as _attrs_field
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.article import Article
     from ..models.card import Card
     from ..models.media import Media
     from ..models.mentioned_user import MentionedUser
@@ -78,6 +79,9 @@ class Tweet:
         edit_controls (TweetEditControls | Unset): Whether the tweet can still be edited, as in the X API v2.
         poll (Poll | Unset):
         card (Card | Unset):
+        article (Article | Unset): An X Article (a long post with a title) as a timeline shows it: the title, the start
+            of the text and
+            the cover image. The full text is not included.
     """
 
     id: str
@@ -119,6 +123,7 @@ class Tweet:
     edit_controls: TweetEditControls | Unset = UNSET
     poll: Poll | Unset = UNSET
     card: Card | Unset = UNSET
+    article: Article | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -234,6 +239,10 @@ class Tweet:
         if not isinstance(self.card, Unset):
             card = self.card.to_dict()
 
+        article: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.article, Unset):
+            article = self.article.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -313,11 +322,14 @@ class Tweet:
             field_dict["poll"] = poll
         if card is not UNSET:
             field_dict["card"] = card
+        if article is not UNSET:
+            field_dict["article"] = article
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.article import Article  # noqa: PLC0415
         from ..models.card import Card  # noqa: PLC0415
         from ..models.media import Media  # noqa: PLC0415
         from ..models.mentioned_user import MentionedUser  # noqa: PLC0415
@@ -448,6 +460,13 @@ class Tweet:
         else:
             card = Card.from_dict(_card)
 
+        _article = d.pop("article", UNSET)
+        article: Article | Unset
+        if isinstance(_article, Unset):
+            article = UNSET
+        else:
+            article = Article.from_dict(_article)
+
         tweet = cls(
             id=id,
             text=text,
@@ -488,6 +507,7 @@ class Tweet:
             edit_controls=edit_controls,
             poll=poll,
             card=card,
+            article=article,
         )
 
         tweet.additional_properties = d

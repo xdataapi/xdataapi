@@ -138,6 +138,11 @@ def sync_detailed(
     Replies are not included; send `"replies": true` for the tweets and the replies of each user.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
     `replies` value.
+    For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has
+    only
+    the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+    pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+    `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
@@ -190,6 +195,11 @@ def sync(
     Replies are not included; send `"replies": true` for the tweets and the replies of each user.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
     `replies` value.
+    For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has
+    only
+    the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+    pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+    `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
@@ -237,6 +247,11 @@ async def asyncio_detailed(
     Replies are not included; send `"replies": true` for the tweets and the replies of each user.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
     `replies` value.
+    For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has
+    only
+    the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+    pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+    `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.
@@ -287,6 +302,11 @@ async def asyncio(
     Replies are not included; send `"replies": true` for the tweets and the replies of each user.
     The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
     `replies` value.
+    For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has
+    only
+    the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+    pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+    `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
     Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
     When the balance covers only part of the list, the tail comes back as `no_credits` and is not
     fetched.

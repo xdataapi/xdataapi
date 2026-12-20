@@ -1,5 +1,6 @@
 """Contains all the data models used in inputs/outputs"""
 
+from .article import Article
 from .batch_error import BatchError
 from .batch_error_code import BatchErrorCode
 from .batch_meta import BatchMeta
@@ -49,6 +50,7 @@ from .user_timeline_reason import UserTimelineReason
 from .user_verified_type import UserVerifiedType
 
 __all__ = (
+    "Article",
     "BatchError",
     "BatchErrorCode",
     "BatchMeta",

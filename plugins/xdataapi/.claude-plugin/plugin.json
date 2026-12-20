@@ -1,8 +1,8 @@
 {
   "name": "xdataapi",
   "displayName": "xdataapi",
-  "version": "0.1.1",
-  "description": "Read public X (Twitter) data: profiles, posts, threads, replies, quotes, followers and search with the x.com operators. Read-only.",
+  "version": "0.1.2",
+  "description": "Read public X (Twitter) data: profiles, posts, threads, replies, quotes, followers, X lists and search with the x.com operators. Read-only.",
   "author": { "name": "xdataapi.io", "email": "hello@xdataapi.io", "url": "https://xdataapi.io" },
   "homepage": "https://xdataapi.io/docs/mcp",
   "repository": "https://github.com/xdataapi/xdataapi",

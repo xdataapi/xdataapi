@@ -1,0 +1,295 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.user_page import UserPage
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    id: str,
+    *,
+    count: int | Unset = 50,
+    cursor: str | Unset = UNSET,
+    fresh: bool | Unset = False,
+) -> dict[str, Any]:
+
+    params: dict[str, Any] = {}
+
+    params["count"] = count
+
+    params["cursor"] = cursor
+
+    params["fresh"] = fresh
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/v1/lists/{id}/members".format(
+            id=quote(str(id), safe=""),
+        ),
+        "params": params,
+    }
+
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Error | UserPage | None:
+    if response.status_code == 200:
+        response_200 = UserPage.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        try:
+            response_400 = Error.from_dict(response.json())
+
+            return response_400
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 401:
+        try:
+            response_401 = Error.from_dict(response.json())
+
+            return response_401
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 402:
+        try:
+            response_402 = Error.from_dict(response.json())
+
+            return response_402
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 403:
+        try:
+            response_403 = Error.from_dict(response.json())
+
+            return response_403
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 429:
+        try:
+            response_429 = Error.from_dict(response.json())
+
+            return response_429
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 500:
+        try:
+            response_500 = Error.from_dict(response.json())
+
+            return response_500
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 502:
+        try:
+            response_502 = Error.from_dict(response.json())
+
+            return response_502
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if response.status_code == 503:
+        try:
+            response_503 = Error.from_dict(response.json())
+
+            return response_503
+
+        except (TypeError, ValueError, AttributeError, KeyError):
+            pass  # Not an Error body of the API (no body, the page of a proxy): handled below as an unlisted status.
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx.Response) -> Response[Error | UserPage]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    count: int | Unset = 50,
+    cursor: str | Unset = UNSET,
+    fresh: bool | Unset = False,
+) -> Response[Error | UserPage]:
+    """Members of a list
+
+     The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as
+    for
+    followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+    empty page, free.
+
+    Args:
+        id (str):
+        count (int | Unset):  Default: 50.
+        cursor (str | Unset):
+        fresh (bool | Unset):  Default: False.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | UserPage]
+    """
+
+    kwargs = _get_kwargs(
+        id=id,
+        count=count,
+        cursor=cursor,
+        fresh=fresh,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    count: int | Unset = 50,
+    cursor: str | Unset = UNSET,
+    fresh: bool | Unset = False,
+) -> Error | UserPage | None:
+    """Members of a list
+
+     The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as
+    for
+    followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+    empty page, free.
+
+    Args:
+        id (str):
+        count (int | Unset):  Default: 50.
+        cursor (str | Unset):
+        fresh (bool | Unset):  Default: False.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | UserPage
+    """
+
+    return sync_detailed(
+        id=id,
+        client=client,
+        count=count,
+        cursor=cursor,
+        fresh=fresh,
+    ).parsed
+
+
+async def asyncio_detailed(
+    id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    count: int | Unset = 50,
+    cursor: str | Unset = UNSET,
+    fresh: bool | Unset = False,
+) -> Response[Error | UserPage]:
+    """Members of a list
+
+     The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as
+    for
+    followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+    empty page, free.
+
+    Args:
+        id (str):
+        count (int | Unset):  Default: 50.
+        cursor (str | Unset):
+        fresh (bool | Unset):  Default: False.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | UserPage]
+    """
+
+    kwargs = _get_kwargs(
+        id=id,
+        count=count,
+        cursor=cursor,
+        fresh=fresh,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    count: int | Unset = 50,
+    cursor: str | Unset = UNSET,
+    fresh: bool | Unset = False,
+) -> Error | UserPage | None:
+    """Members of a list
+
+     The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as
+    for
+    followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+    empty page, free.
+
+    Args:
+        id (str):
+        count (int | Unset):  Default: 50.
+        cursor (str | Unset):
+        fresh (bool | Unset):  Default: False.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | UserPage
+    """
+
+    return (
+        await asyncio_detailed(
+            id=id,
+            client=client,
+            count=count,
+            cursor=cursor,
+            fresh=fresh,
+        )
+    ).parsed

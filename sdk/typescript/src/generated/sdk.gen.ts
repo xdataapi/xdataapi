@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
+import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetListMembersData, GetListMembersErrors, GetListMembersResponses, GetListTweetsData, GetListTweetsErrors, GetListTweetsResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -90,6 +90,10 @@ export const getUsers = <ThrowOnError extends boolean = false>(options: Options<
  * Replies are not included; send `"replies": true` for the tweets and the replies of each user.
  * The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
  * `replies` value.
+ * For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has only
+ * the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+ * pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+ * `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
  * Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
  * When the balance covers only part of the list, the tail comes back as `no_credits` and is not fetched.
  * The limit counts `count` tweets for each user.
@@ -159,12 +163,40 @@ export const getUser = <ThrowOnError extends boolean = false>(options: Options<G
  *
  * Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a
  * numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies of
- * the user.
+ * the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
  *
  */
 export const getUserTweets = <ThrowOnError extends boolean = false>(options: Options<GetUserTweetsData, ThrowOnError>): RequestResult<GetUserTweetsResponses, GetUserTweetsErrors, ThrowOnError> => (options.client ?? client).get<GetUserTweetsResponses, GetUserTweetsErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/users/{user}/tweets',
+    ...options
+});
+
+/**
+ * Latest tweets of a list
+ *
+ * The tweets of an X list, newest first, as the list page on x.com shows them. `id` is the number in
+ * `x.com/i/lists/<id>`. 1 credit per tweet. For a poll, add `since_id` or `since`: only the newer tweets
+ * come back. A list that does not exist, or that its owner made private, gives an empty page, free.
+ *
+ */
+export const getListTweets = <ThrowOnError extends boolean = false>(options: Options<GetListTweetsData, ThrowOnError>): RequestResult<GetListTweetsResponses, GetListTweetsErrors, ThrowOnError> => (options.client ?? client).get<GetListTweetsResponses, GetListTweetsErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/lists/{id}/tweets',
+    ...options
+});
+
+/**
+ * Members of a list
+ *
+ * The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as for
+ * followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+ * empty page, free.
+ *
+ */
+export const getListMembers = <ThrowOnError extends boolean = false>(options: Options<GetListMembersData, ThrowOnError>): RequestResult<GetListMembersResponses, GetListMembersErrors, ThrowOnError> => (options.client ?? client).get<GetListMembersResponses, GetListMembersErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/lists/{id}/members',
     ...options
 });
 

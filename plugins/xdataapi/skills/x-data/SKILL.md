@@ -1,6 +1,6 @@
 ---
 name: x-data
-description: Read public X (Twitter) data through the xdataapi tools — profiles, posts, threads, replies, quotes, reposters, followers, and search. Use when the task needs what someone posted on X, who follows whom, how a post was received, or what X says about a topic, company or person. Covers the x.com search operators and how to keep a read cheap.
+description: Read public X (Twitter) data through the xdataapi tools — profiles, posts, threads, replies, quotes, reposters, followers, X lists, and search. Use when the task needs what someone posted on X, who follows whom, how a post was received, or what X says about a topic, company or person. Covers the x.com search operators and how to keep a read cheap.
 ---
 
 # Reading X data
@@ -41,10 +41,10 @@ cached read costs half.
 
 | Tool | Cost |
 |---|---|
-| `search_tweets`, `get_user_mentions`, `get_tweet`, `get_tweets`, `get_user`, `get_users`, `get_user_tweets`, `get_users_tweets`, `get_thread`, `get_replies`, `get_quotes` | 1 credit per result |
+| `search_tweets`, `get_user_mentions`, `get_tweet`, `get_tweets`, `get_user`, `get_users`, `get_user_tweets`, `get_users_tweets`, `get_thread`, `get_replies`, `get_quotes`, `get_list_tweets` | 1 credit per result |
 | `typeahead_users` | 1 credit per call, for up to about 10 short profiles |
 | `get_retweeters` | 0.5 per profile |
-| `get_followers`, `get_following` | 0.1 per profile |
+| `get_followers`, `get_following`, `get_list_members` | 0.1 per profile |
 | `get_follower_ids` | 0.02 per id |
 | `get_balance` | free |
 
@@ -95,6 +95,8 @@ some reading sessions; that refusal is HTTP 403 and costs nothing, so fall back 
 | How did people answer this post? | `get_replies`, and `get_quotes` for commentary |
 | Who spread this post? | `get_retweeters` |
 | Who follows this account? | `get_followers` for profiles, `get_follower_ids` when ids are enough |
+| What do the accounts of this X list post? | `get_list_tweets` |
+| Who is on this list? | `get_list_members` |
 | How much budget is left? | `get_balance` |
 
 `get_thread` returns the focal post first and then the conversation, so prefer it over walking
@@ -107,6 +109,11 @@ Handles work with or without the leading `@`, and a numeric user id works anywhe
 A response with `next_cursor` has more. Pass it back as `cursor` to continue. A page you have
 already read costs half when you read it again inside the cache window, so re-reading a page to
 re-check something is cheap; fetching a new page is not.
+
+To poll for new posts, pass `since_id` (the id of the newest post you have) or `since` to
+`get_user_tweets`, `get_users_tweets` or `get_list_tweets`: only newer posts come back. Polls of
+user timelines have a limit per minute; to watch many accounts, poll one X list with
+`get_list_tweets`.
 
 ## When a call fails
 

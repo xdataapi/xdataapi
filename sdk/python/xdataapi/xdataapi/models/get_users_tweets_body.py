@@ -19,11 +19,17 @@ class GetUsersTweetsBody:
         count (int | Unset): Tweets for each user. Default: 3.
         replies (bool | Unset): true: the tweets and the replies of each user (the Replies tab). Only tweets by the
             user. Default: False.
+        since_id (str | Unset): Only the tweets newer than this tweet id, for every user. A string: a tweet id is above
+            2^53. See the `since_id` parameter of `/v1/users/{user}/tweets`.
+        since (str | Unset): Only the tweets created at this time or later (RFC 3339 or Unix seconds), for every user.
+            Example: 2026-12-20T14:00:00Z.
     """
 
     ids: list[str]
     count: int | Unset = 3
     replies: bool | Unset = False
+    since_id: str | Unset = UNSET
+    since: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -32,6 +38,10 @@ class GetUsersTweetsBody:
         count = self.count
 
         replies = self.replies
+
+        since_id = self.since_id
+
+        since = self.since
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -44,6 +54,10 @@ class GetUsersTweetsBody:
             field_dict["count"] = count
         if replies is not UNSET:
             field_dict["replies"] = replies
+        if since_id is not UNSET:
+            field_dict["since_id"] = since_id
+        if since is not UNSET:
+            field_dict["since"] = since
 
         return field_dict
 
@@ -56,10 +70,16 @@ class GetUsersTweetsBody:
 
         replies = d.pop("replies", UNSET)
 
+        since_id = d.pop("since_id", UNSET)
+
+        since = d.pop("since", UNSET)
+
         get_users_tweets_body = cls(
             ids=ids,
             count=count,
             replies=replies,
+            since_id=since_id,
+            since=since,
         )
 
         get_users_tweets_body.additional_properties = d

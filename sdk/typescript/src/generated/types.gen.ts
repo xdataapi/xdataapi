@@ -196,6 +196,30 @@ export type Card = {
     image_url?: string;
 };
 
+/**
+ * An X Article (a long post with a title) as a timeline shows it: the title, the start of the text and
+ * the cover image. The full text is not included.
+ *
+ */
+export type Article = {
+    id: string;
+    title?: string;
+    /**
+     * The start of the text of the article
+     */
+    preview_text?: string;
+    url: string;
+    cover_image_url?: string;
+    /**
+     * When the article was first published.
+     */
+    published_at?: string;
+    /**
+     * When the article was last changed.
+     */
+    updated_at?: string;
+};
+
 export type Tweet = {
     id: string;
     /**
@@ -302,6 +326,10 @@ export type Tweet = {
      * The link preview of the tweet. Absent when the tweet has none, and for a poll (see `poll`).
      */
     card?: Card;
+    /**
+     * The X Article that the tweet shares. Absent when the tweet shares none.
+     */
+    article?: Article;
 };
 
 export type Meta = {
@@ -560,6 +588,27 @@ export type Fresh = boolean;
  */
 export type Replies = boolean;
 
+/**
+ * Only the tweets newer than this tweet: give the `id` of the newest tweet of your last call. The page
+ * ends at the first older tweet, with no `next_cursor`: that is the end of the new tweets. A retweet
+ * has its own id, of the time of the retweet. A pinned tweet that is older is left out and does not end
+ * the page. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
+ * after any read of the same timeline. With nothing new the list is empty: free after the first pack;
+ * before it, as an empty search (free 100 times in 24 hours, then 1 credit). A poll of a user timeline
+ * that reads X counts against the poll limit, 10 a minute before the first pack and 30 after
+ * (`429 rate_limited`); a poll from the cache does not count, and a list poll has no such limit. Send the
+ * same value with the `cursor` of a page.
+ *
+ */
+export type SinceId = string;
+
+/**
+ * Only the tweets created at this time or later: an RFC 3339 time (`2026-12-20T14:00:00Z`) or Unix
+ * seconds. The page ends at the first older tweet, as with `since_id`. With both, a tweet must pass both.
+ *
+ */
+export type Since = string;
+
 export type GetMeData = {
     body?: never;
     path?: never;
@@ -770,6 +819,14 @@ export type GetUsersTweetsData = {
          * true: the tweets and the replies of each user (the Replies tab). Only tweets by the user.
          */
         replies?: boolean;
+        /**
+         * Only the tweets newer than this tweet id, for every user. A string: a tweet id is above 2^53. See the `since_id` parameter of `/v1/users/{user}/tweets`.
+         */
+        since_id?: string;
+        /**
+         * Only the tweets created at this time or later (RFC 3339 or Unix seconds), for every user.
+         */
+        since?: string;
     };
     path?: never;
     query?: {
@@ -1035,6 +1092,25 @@ export type GetUserTweetsData = {
          */
         replies?: boolean;
         /**
+         * Only the tweets newer than this tweet: give the `id` of the newest tweet of your last call. The page
+         * ends at the first older tweet, with no `next_cursor`: that is the end of the new tweets. A retweet
+         * has its own id, of the time of the retweet. A pinned tweet that is older is left out and does not end
+         * the page. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
+         * after any read of the same timeline. With nothing new the list is empty: free after the first pack;
+         * before it, as an empty search (free 100 times in 24 hours, then 1 credit). A poll of a user timeline
+         * that reads X counts against the poll limit, 10 a minute before the first pack and 30 after
+         * (`429 rate_limited`); a poll from the cache does not count, and a list poll has no such limit. Send the
+         * same value with the `cursor` of a page.
+         *
+         */
+        since_id?: string;
+        /**
+         * Only the tweets created at this time or later: an RFC 3339 time (`2026-12-20T14:00:00Z`) or Unix
+         * seconds. The page ends at the first older tweet, as with `since_id`. With both, a tweet must pass both.
+         *
+         */
+        since?: string;
+        /**
          * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
          * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
          * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
@@ -1108,6 +1184,181 @@ export type GetUserTweetsResponses = {
 };
 
 export type GetUserTweetsResponse = GetUserTweetsResponses[keyof GetUserTweetsResponses];
+
+export type GetListTweetsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        count?: number;
+        /**
+         * Only the tweets newer than this tweet: give the `id` of the newest tweet of your last call. The page
+         * ends at the first older tweet, with no `next_cursor`: that is the end of the new tweets. A retweet
+         * has its own id, of the time of the retweet. A pinned tweet that is older is left out and does not end
+         * the page. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
+         * after any read of the same timeline. With nothing new the list is empty: free after the first pack;
+         * before it, as an empty search (free 100 times in 24 hours, then 1 credit). A poll of a user timeline
+         * that reads X counts against the poll limit, 10 a minute before the first pack and 30 after
+         * (`429 rate_limited`); a poll from the cache does not count, and a list poll has no such limit. Send the
+         * same value with the `cursor` of a page.
+         *
+         */
+        since_id?: string;
+        /**
+         * Only the tweets created at this time or later: an RFC 3339 time (`2026-12-20T14:00:00Z`) or Unix
+         * seconds. The page ends at the first older tweet, as with `since_id`. With both, a tweet must pass both.
+         *
+         */
+        since?: string;
+        /**
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
+         *
+         */
+        cursor?: string;
+        /**
+         * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
+         * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
+         *
+         */
+        fresh?: boolean;
+    };
+    url: '/v1/lists/{id}/tweets';
+};
+
+export type GetListTweetsErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type GetListTweetsError = GetListTweetsErrors[keyof GetListTweetsErrors];
+
+export type GetListTweetsResponses = {
+    /**
+     * OK
+     */
+    200: TweetPage;
+};
+
+export type GetListTweetsResponse = GetListTweetsResponses[keyof GetListTweetsResponses];
+
+export type GetListMembersData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        count?: number;
+        /**
+         * Opaque cursor from `next_cursor` of the previous page. Pages hold `count` items while there are
+         * that many; a page can be a few items short (at most a tenth of `count`), or shorter when X refuses
+         * a read part way or is slow (no further read after 8 seconds in one call), and `next_cursor` then
+         * continues with no gap. A `count` above the default can
+         * take more than one read of X in the same call. From 2026-11-24, for a limited time, a search or
+         * quotes call reads X one time: its page holds about 20 tweets for any `count`, and `next_cursor`
+         * continues. You pay for the items you receive. No `next_cursor` means the end.
+         *
+         */
+        cursor?: string;
+        /**
+         * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
+         * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
+         *
+         */
+        fresh?: boolean;
+    };
+    url: '/v1/lists/{id}/members';
+};
+
+export type GetListMembersErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * X denied this read to the current session (error 37). Free.
+     */
+    403: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type GetListMembersError = GetListMembersErrors[keyof GetListMembersErrors];
+
+export type GetListMembersResponses = {
+    /**
+     * OK
+     */
+    200: UserPage;
+};
+
+export type GetListMembersResponse = GetListMembersResponses[keyof GetListMembersResponses];
 
 export type GetFollowersData = {
     body?: never;

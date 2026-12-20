@@ -16,6 +16,8 @@ def _get_kwargs(
     *,
     count: int | Unset = 20,
     replies: bool | Unset = False,
+    since_id: str | Unset = UNSET,
+    since: str | Unset = UNSET,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> dict[str, Any]:
@@ -25,6 +27,10 @@ def _get_kwargs(
     params["count"] = count
 
     params["replies"] = replies
+
+    params["since_id"] = since_id
+
+    params["since"] = since
 
     params["cursor"] = cursor
 
@@ -151,6 +157,8 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
     replies: bool | Unset = False,
+    since_id: str | Unset = UNSET,
+    since: str | Unset = UNSET,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Response[Error | TweetPage]:
@@ -160,12 +168,14 @@ def sync_detailed(
     is a
     numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
     of
-    the user.
+    the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
         replies (bool | Unset):  Default: False.
+        since_id (str | Unset):
+        since (str | Unset):
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -181,6 +191,8 @@ def sync_detailed(
         user=user,
         count=count,
         replies=replies,
+        since_id=since_id,
+        since=since,
         cursor=cursor,
         fresh=fresh,
     )
@@ -198,6 +210,8 @@ def sync(
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
     replies: bool | Unset = False,
+    since_id: str | Unset = UNSET,
+    since: str | Unset = UNSET,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Error | TweetPage | None:
@@ -207,12 +221,14 @@ def sync(
     is a
     numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
     of
-    the user.
+    the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
         replies (bool | Unset):  Default: False.
+        since_id (str | Unset):
+        since (str | Unset):
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -229,6 +245,8 @@ def sync(
         client=client,
         count=count,
         replies=replies,
+        since_id=since_id,
+        since=since,
         cursor=cursor,
         fresh=fresh,
     ).parsed
@@ -240,6 +258,8 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
     replies: bool | Unset = False,
+    since_id: str | Unset = UNSET,
+    since: str | Unset = UNSET,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Response[Error | TweetPage]:
@@ -249,12 +269,14 @@ async def asyncio_detailed(
     is a
     numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
     of
-    the user.
+    the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
         replies (bool | Unset):  Default: False.
+        since_id (str | Unset):
+        since (str | Unset):
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -270,6 +292,8 @@ async def asyncio_detailed(
         user=user,
         count=count,
         replies=replies,
+        since_id=since_id,
+        since=since,
         cursor=cursor,
         fresh=fresh,
     )
@@ -285,6 +309,8 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     count: int | Unset = 20,
     replies: bool | Unset = False,
+    since_id: str | Unset = UNSET,
+    since: str | Unset = UNSET,
     cursor: str | Unset = UNSET,
     fresh: bool | Unset = False,
 ) -> Error | TweetPage | None:
@@ -294,12 +320,14 @@ async def asyncio(
     is a
     numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies
     of
-    the user.
+    the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
 
     Args:
         user (str):
         count (int | Unset):  Default: 20.
         replies (bool | Unset):  Default: False.
+        since_id (str | Unset):
+        since (str | Unset):
         cursor (str | Unset):
         fresh (bool | Unset):  Default: False.
 
@@ -317,6 +345,8 @@ async def asyncio(
             client=client,
             count=count,
             replies=replies,
+            since_id=since_id,
+            since=since,
             cursor=cursor,
             fresh=fresh,
         )

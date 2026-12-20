@@ -5,14 +5,18 @@ info:
   description: |
     Read-only X (Twitter) data API. One credit is one tweet or one profile returned.
     Empty results and failed requests cost nothing, with one exception: before the first pack, a
-    search or quotes call with no result is free 100 times in 24 hours, and each one after that
-    costs 1 credit. Every response carries
+    search call, a quotes call or a poll (`since_id` or `since`) with no result is free 100 times in
+    24 hours, and each one after that costs 1 credit. Every response carries
     `credits_charged`, `balance_remaining`, `cache` and `request_id`. Every tweet and every profile
     carries `collected_at`: the time we read it from X. A page of follower ids has one `collected_at`
     for the page.
 
     Batch reads: `/v1/users/batch` and `/v1/tweets/batch` take up to 100 handles or ids per call.
     `/v1/users/tweets/batch` gives the newest tweets of up to 50 users per call.
+    Lists: `/v1/lists/{id}/tweets` and `/v1/lists/{id}/members`.
+    Polls: the timelines and the list tweets take `since_id` (or `since`) and give only the newer tweets.
+    Polls of user timelines that read X have a limit for each minute: 10 before the first pack, 30 after.
+    To watch many accounts, poll one list: one read covers all its members.
     Handle typeahead: `/v1/users/typeahead` gives the accounts whose handle or name starts with a text,
     for 1 credit per call.
     MCP: the same data is served to agents at `https://api.xdataapi.io/mcp` (Streamable HTTP, same key).
@@ -50,6 +54,12 @@ info:
     before the first pack and 30 from it, for `/v1/tweets/search`,
     `/v1/users/{user}/mentions` and `/v1/tweets/{id}/quotes` together. A call served from cache does not count. Above
     it the answer is `429` `rate_limited` with `Retry-After`, and nothing is charged.
+
+    From 2026-12-20, polls of user timelines (`since_id` or `since` on `/v1/users/{user}/tweets`
+    and `/v1/users/tweets/batch`) that read X have their own limit: 10 per minute before the
+    first pack, 30 from it or with trial credits. In a batch, each user read from X is one poll. A poll
+    served from cache does not count, and list polls have no such limit. Above it the answer is `429`
+    `rate_limited` with `Retry-After` (in a batch, a `rate_limited` entry), and nothing is charged.
 
     One account can have 16 reads of X in progress at the same time. A further call
     waits up to 5 seconds for a place, then gets `503` with the code `busy` and
@@ -123,7 +133,7 @@ components:
           scopes:
             read: |
               Read public X data: profiles, tweets, timelines, threads, replies, quotes,
-              retweeters, followers, following and search. This is the only scope the API
+              retweeters, followers, following, lists and search. This is the only scope the API
               has, because there is no write path in the product: no posting, no direct
               messages, no mutation of anything on X.
   parameters:
@@ -156,6 +166,29 @@ components:
         `false`: the Posts tab of the profile, with no replies. `true`: the Replies tab, the tweets, retweets and
         replies of the user. Only tweets by the user come back; a reply names the tweet it answers in
         `in_reply_to_id`. Send the same value with the `cursor` of a page.
+    since_id:
+      name: since_id
+      in: query
+      schema: { type: string, pattern: "^[0-9]{1,19}$" }
+      example: "2134658205821133067"
+      description: |
+        Only the tweets newer than this tweet: give the `id` of the newest tweet of your last call. The page
+        ends at the first older tweet, with no `next_cursor`: that is the end of the new tweets. A retweet
+        has its own id, of the time of the retweet. A pinned tweet that is older is left out and does not end
+        the page. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
+        after any read of the same timeline. With nothing new the list is empty: free after the first pack;
+        before it, as an empty search (free 100 times in 24 hours, then 1 credit). A poll of a user timeline
+        that reads X counts against the poll limit, 10 a minute before the first pack and 30 after
+        (`429 rate_limited`); a poll from the cache does not count, and a list poll has no such limit. Send the
+        same value with the `cursor` of a page.
+    since:
+      name: since
+      in: query
+      schema: { type: string }
+      example: "2026-12-20T14:00:00Z"
+      description: |
+        Only the tweets created at this time or later: an RFC 3339 time (`2026-12-20T14:00:00Z`) or Unix
+        seconds. The page ends at the first older tweet, as with `since_id`. With both, a tweet must pass both.
   schemas:
     User:
       type: object
@@ -288,6 +321,20 @@ components:
         description: { type: string }
         domain: { type: string, example: www.example.com }
         image_url: { type: string, description: The largest image of the preview. }
+    Article:
+      type: object
+      description: |
+        An X Article (a long post with a title) as a timeline shows it: the title, the start of the text and
+        the cover image. The full text is not included.
+      required: [id, url]
+      properties:
+        id: { type: string, example: "2134417713934331906" }
+        title: { type: string, example: Tesla in Texas }
+        preview_text: { type: string, description: The start of the text of the article, as X shows it in a timeline. }
+        url: { type: string, example: "https://x.com/i/article/2134417713934331906" }
+        cover_image_url: { type: string, example: "https://pbs.twimg.com/media/HZ79u01WUAAgp00.jpg" }
+        published_at: { type: string, format: date-time, description: When the article was first published. }
+        updated_at: { type: string, format: date-time, description: When the article was last changed. }
     Tweet:
       type: object
       required: [id, text, created_at, collected_at, author_id]
@@ -374,6 +421,9 @@ components:
         card:
           allOf: [{ $ref: "#/components/schemas/Card" }]
           description: "The link preview of the tweet. Absent when the tweet has none, and for a poll (see `poll`)."
+        article:
+          allOf: [{ $ref: "#/components/schemas/Article" }]
+          description: The X Article that the tweet shares. Absent when the tweet shares none.
     Meta:
       type: object
       required: [items, credits_charged, balance_remaining, cache, request_id]
@@ -677,6 +727,7 @@ components:
 tags:
   - { name: users, description: Profiles, timelines, followers. }
   - { name: tweets, description: Tweets, threads, replies, quotes, search. }
+  - { name: lists, description: The tweets and the members of an X list. }
   - { name: account, description: Your key and balance. }
   - { name: billing, description: Credit packs and checkout. }
 paths:
@@ -822,6 +873,10 @@ paths:
         Replies are not included; send `"replies": true` for the tweets and the replies of each user.
         The `next_cursor` of an entry continues that timeline on `/v1/users/{user}/tweets`, with the same
         `replies` value.
+        For a poll, send `since_id` (the newest tweet id you have) or `since` (a time): each entry then has only
+        the newer tweets. An entry with no new tweet is an empty list with no `reason`: free after the first
+        pack; before it, as an empty search. Each user read from X is one poll of the poll limit (see
+        `since_id`); a user above it is a `rate_limited` entry in `errors`, free, to send again.
         Also `GET /v1/users/tweets/batch?ids=783214,813286&count=3&replies=true`.
         When the balance covers only part of the list, the tail comes back as `no_credits` and is not fetched.
         The limit counts `count` tweets for each user.
@@ -838,6 +893,8 @@ paths:
                 ids: { type: array, minItems: 1, maxItems: 50, items: { type: string, pattern: "^[0-9]{1,19}$" }, example: ["783214", "813286"] }
                 count: { type: integer, minimum: 1, maximum: 20, default: 3, description: Tweets for each user. }
                 replies: { type: boolean, default: false, description: "true: the tweets and the replies of each user (the Replies tab). Only tweets by the user." }
+                since_id: { type: string, pattern: "^[0-9]{1,19}$", description: "Only the tweets newer than this tweet id, for every user. A string: a tweet id is above 2^53. See the `since_id` parameter of `/v1/users/{user}/tweets`." }
+                since: { type: string, example: "2026-12-20T14:00:00Z", description: "Only the tweets created at this time or later (RFC 3339 or Unix seconds), for every user." }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TimelineBatch" } } } }
         "400": { $ref: "#/components/responses/BadRequest", description: Bad list or bad count. }
@@ -927,11 +984,13 @@ paths:
       description: |
         Newest first, retweets included. A pinned tweet is in its place by date. 1 credit per tweet. `user` is a
         numeric id or a handle. Replies are not included; add `replies=true` for the tweets and the replies of
-        the user.
+        the user. For a poll, add `since_id` or `since`: only the newer tweets come back.
       parameters:
         - { name: user, in: path, required: true, schema: { type: string } }
         - { name: count, in: query, schema: { type: integer, default: 20, maximum: 100 } }
         - { $ref: "#/components/parameters/replies" }
+        - { $ref: "#/components/parameters/since_id" }
+        - { $ref: "#/components/parameters/since" }
         - { $ref: "#/components/parameters/cursor" }
         - { $ref: "#/components/parameters/fresh" }
       responses:
@@ -941,6 +1000,56 @@ paths:
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/lists/{id}/tweets:
+    get:
+      operationId: getListTweets
+      tags: [lists]
+      summary: Latest tweets of a list
+      description: |
+        The tweets of an X list, newest first, as the list page on x.com shows them. `id` is the number in
+        `x.com/i/lists/<id>`. 1 credit per tweet. For a poll, add `since_id` or `since`: only the newer tweets
+        come back. A list that does not exist, or that its owner made private, gives an empty page, free.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[0-9]{1,19}$" }, example: "1477950212878618625" }
+        - { name: count, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { $ref: "#/components/parameters/since_id" }
+        - { $ref: "#/components/parameters/since" }
+        - { $ref: "#/components/parameters/cursor" }
+        - { $ref: "#/components/parameters/fresh" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TweetPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad list id, count, since_id, since or cursor. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/lists/{id}/members:
+    get:
+      operationId: getListMembers
+      tags: [lists]
+      summary: Members of a list
+      description: |
+        The accounts of an X list. `id` is the number in `x.com/i/lists/<id>`. 0.1 credit per profile, as for
+        followers. Up to 200 per page. A list that does not exist, or that its owner made private, gives an
+        empty page, free.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^[0-9]{1,19}$" }, example: "1477950212878618625" }
+        - { name: count, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { $ref: "#/components/parameters/cursor" }
+        - { $ref: "#/components/parameters/fresh" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/UserPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad list id, count or cursor. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
         "502": { $ref: "#/components/responses/BadGateway" }
