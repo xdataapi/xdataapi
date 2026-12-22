@@ -66,9 +66,9 @@ and no card. In n8n add an **xdataapi API** credential and paste the key. The cr
 |---|---|---|
 | Get Balance | Credits left and the rate limit | free |
 
-Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
-Search, Get Mentions or Get Quotes requests or polls with no new post in 24 hours are free, and each one after
-that costs 1 credit.
+Failed requests cost nothing. 100 empty Search, Get Mentions or Get Quotes requests in 24 hours are free, and each
+one after that costs 1 credit. A poll of a timeline or a list with no new post is free after the first pack; before
+it, it counts with those 100.
 A repeated read inside the cache window costs half.
 
 ## What the node does for you
@@ -117,7 +117,7 @@ refusal is free.
 
 ## Pricing and status
 
-Prepaid packs from $10. Credits never expire. No per-call minimum.
+Prepaid packs from $10. Credits never expire.
 Live status, checked every minute from outside the network: [xdataapi.io/status](https://xdataapi.io/status).
 
 ## Links

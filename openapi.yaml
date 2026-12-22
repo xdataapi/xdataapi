@@ -4,9 +4,10 @@ info:
   version: 0.3.0
   description: |
     Read-only X (Twitter) data API. One credit is one tweet or one profile returned.
-    Empty results and failed requests cost nothing, with one exception: before the first pack, a
-    search call, a quotes call or a poll (`since_id` or `since`) with no result is free 100 times in
-    24 hours, and each one after that costs 1 credit. Every response carries
+    Failed requests cost nothing. A search, mentions or quotes call with no result is free 100 times
+    in 24 hours, and each one after that costs 1 credit. A poll of a timeline or a list (`since_id` or
+    `since`) with no result is free after the first pack; before it, it counts with those 100. Every
+    other empty result is free. Every response carries
     `credits_charged`, `balance_remaining`, `cache` and `request_id`. Every tweet and every profile
     carries `collected_at`: the time we read it from X. A page of follower ids has one `collected_at`
     for the page.
@@ -1175,8 +1176,8 @@ paths:
       description: |
         1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
         It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and every
-        search rule holds: the search limit per minute (`429`), the price of an empty result before the first
-        pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
+        search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+        cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
         handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
       parameters:
         - { name: user, in: path, required: true, schema: { type: string } }

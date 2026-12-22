@@ -282,11 +282,11 @@ def test_replies_is_sent_only_when_the_model_asks_for_it():
 
 
 def test_search_says_what_an_empty_result_costs():
-    # openapi.yaml: before the first pack, only 100 empty search calls in 24 hours are free.
+    # openapi.yaml: only 100 empty search calls in 24 hours are free, for every account.
     (search,) = [t for t in spec().to_tool_list() if t.metadata.name == "search_tweets"]
-    text = search.metadata.description
-    assert "after the first pack" in text
-    assert "100 in 24 hours are free, then 1 credit each" in text
+    text = " ".join(search.metadata.description.split())
+    assert "100 empty results in 24 hours are free, then 1 credit each" in text
+    assert "first pack" not in text
 
 
 @respx.mock

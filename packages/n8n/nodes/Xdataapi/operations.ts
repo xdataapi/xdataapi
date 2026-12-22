@@ -120,7 +120,7 @@ export const OPERATIONS: Record<Resource, OperationSpec[]> = {
 			pageMax: 50,
 			collection: 'data',
 			credits:
-				'1 credit per post returned. An empty result is free after the first pack; before it, 100 in 24 hours are free, then 1 credit each.',
+				'1 credit per post returned. 100 empty results in 24 hours are free, then 1 credit each.',
 		},
 		{
 			name: 'get',

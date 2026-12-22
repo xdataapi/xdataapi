@@ -137,8 +137,8 @@ class XdataapiToolSpec(BaseToolSpec):
         """Search public X posts with the x.com operators.
 
         Use it when you do not know a handle or a post id.
-        Costs 1 credit per result. An empty result is free after the first pack;
-        before it, 100 in 24 hours are free, then 1 credit each.
+        Costs 1 credit per result. 100 empty results in 24 hours are free,
+        then 1 credit each.
 
         Args:
             q: x.com search syntax: from:handle, to:handle, since:YYYY-MM-DD,

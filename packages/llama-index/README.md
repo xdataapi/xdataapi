@@ -65,9 +65,9 @@ XdataapiToolSpec().search_tweets(q="from:vercel since:2026-09-01", count=10)
 | `get_following` | Accounts a user follows | 0.1 per profile |
 | `get_balance` | Credits left and rate limit | free |
 
-Empty results and failed requests cost nothing, with one exception: before the first pack, only 100 empty
-`search_tweets`, `get_user_mentions` or `get_quotes` calls or polls with no new post in 24 hours are
-free, and each one after that costs 1 credit. A repeated read inside the cache window costs half. Every tool except `get_balance` takes
+Failed requests cost nothing. 100 empty `search_tweets`, `get_user_mentions` or `get_quotes` calls in 24 hours
+are free, and each one after that costs 1 credit. A poll of a timeline or a list with no new post is free after the
+first pack; before it, it counts with those 100. A repeated read inside the cache window costs half. Every tool except `get_balance` takes
 `fresh=True`: it skips the cache, and a post or profile that had a cached copy costs double.
 Every response carries `credits_charged` and `balance_remaining`, so the model can watch the budget
 and stop on its own.

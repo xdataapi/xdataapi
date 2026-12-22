@@ -109,8 +109,8 @@ describe('the operation table', () => {
 		]);
 	});
 
-	it('says that only 100 empty searches in 24 hours are free before the first pack', () => {
-		expect(findOperation('tweet', 'search').credits).toMatch(/before it, 100 in 24 hours are free, then 1 credit each/);
+	it('says that only 100 empty searches in 24 hours are free', () => {
+		expect(findOperation('tweet', 'search').credits).toMatch(/100 empty results in 24 hours are free, then 1 credit each/);
 	});
 
 	it('refuses an operation that does not exist', () => {

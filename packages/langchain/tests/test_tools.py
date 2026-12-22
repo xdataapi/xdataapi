@@ -315,9 +315,10 @@ def test_only_the_timeline_tools_take_replies():
     assert sorted(t.name for t in tools if "replies" in t.args) == ["x_get_user_tweets", "x_get_users_tweets"]
 
 
-def test_search_says_that_only_100_empty_results_a_day_are_free_before_the_first_pack():
+def test_search_says_that_only_100_empty_results_a_day_are_free():
     text = SearchTweets(client=client()).description
-    assert "An empty result is free after the first pack; before it, 100 in 24 hours are free" in text
+    assert "100 empty results in 24 hours are free, then 1 credit each" in text
+    assert "first pack" not in text
 
 
 @respx.mock

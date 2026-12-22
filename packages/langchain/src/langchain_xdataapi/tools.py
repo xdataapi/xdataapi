@@ -484,8 +484,8 @@ class SearchTweets(_Base):
     name: str = "x_search_tweets"
     description: str = (
         "Search public X posts with the x.com operators. The main entry point when you do not "
-        "already know a handle or a post id. Costs 1 credit per result returned. An empty result "
-        "is free after the first pack; before it, 100 in 24 hours are free, then 1 credit each. "
+        "already know a handle or a post id. Costs 1 credit per result returned. 100 empty "
+        "results in 24 hours are free, then 1 credit each. "
         "Pages with next_cursor."
     )
     args_schema: type[BaseModel] = _SearchArgs
