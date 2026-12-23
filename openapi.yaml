@@ -178,7 +178,7 @@ components:
         Only the tweets newer than this tweet: give the `id` of the newest tweet of your last call. The page
         ends at the first older tweet, with no `next_cursor`: that is the end of the new tweets. A retweet
         has its own id, of the time of the retweet. A pinned tweet that is older is left out and does not end
-        the page. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
+        the page. The same is true for an older tweet that X shows with a newer reply to it. The filter runs on our cached copy of the timeline, so a poll is a cache hit for 2 minutes
         after any read of the same timeline. With nothing new the list is empty: free after the first pack;
         before it, as an empty search (free 100 times in 24 hours, then 1 credit). A poll of a user timeline
         that reads X counts against the poll limit, 10 a minute before the first pack and 30 after
