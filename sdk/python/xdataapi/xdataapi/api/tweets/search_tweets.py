@@ -174,7 +174,9 @@ def sync_detailed(
 
      1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
     list of User).
-    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
+    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...). It
+    has
+    at most 512 characters, the limit of X; a longer `q` is a 400 `bad_request` and costs nothing.
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
 
@@ -221,7 +223,9 @@ def sync(
 
      1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
     list of User).
-    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
+    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...). It
+    has
+    at most 512 characters, the limit of X; a longer `q` is a 400 `bad_request` and costs nothing.
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
 
@@ -263,7 +267,9 @@ async def asyncio_detailed(
 
      1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
     list of User).
-    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
+    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...). It
+    has
+    at most 512 characters, the limit of X; a longer `q` is a 400 `bad_request` and costs nothing.
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
 
@@ -308,7 +314,9 @@ async def asyncio(
 
      1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
     list of User).
-    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
+    `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...). It
+    has
+    at most 512 characters, the limit of X; a longer `q` is a 400 `bad_request` and costs nothing.
     `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
     `product_unavailable` and nothing is charged. `Latest` is always available.
 

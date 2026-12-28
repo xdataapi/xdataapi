@@ -152,7 +152,7 @@ def sync_detailed(
 ) -> Response[Error | UserPage]:
     """Followers of a user
 
-     0.1 credit per user returned. Up to 200 per page.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
     Availability depends on the reading session's trust level at X: some sessions get HTTP 403
     `access_denied` (X error 37) for every follower list, including their own. Free when that happens.
 
@@ -194,7 +194,7 @@ def sync(
 ) -> Error | UserPage | None:
     """Followers of a user
 
-     0.1 credit per user returned. Up to 200 per page.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
     Availability depends on the reading session's trust level at X: some sessions get HTTP 403
     `access_denied` (X error 37) for every follower list, including their own. Free when that happens.
 
@@ -231,7 +231,7 @@ async def asyncio_detailed(
 ) -> Response[Error | UserPage]:
     """Followers of a user
 
-     0.1 credit per user returned. Up to 200 per page.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
     Availability depends on the reading session's trust level at X: some sessions get HTTP 403
     `access_denied` (X error 37) for every follower list, including their own. Free when that happens.
 
@@ -271,7 +271,7 @@ async def asyncio(
 ) -> Error | UserPage | None:
     """Followers of a user
 
-     0.1 credit per user returned. Up to 200 per page.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
     Availability depends on the reading session's trust level at X: some sessions get HTTP 403
     `access_denied` (X error 37) for every follower list, including their own. Free when that happens.
 

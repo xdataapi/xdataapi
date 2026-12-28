@@ -152,7 +152,9 @@ def sync_detailed(
 ) -> Response[Error | IdPage]:
     """Follower ids of a user
 
-     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
+     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page. `user` is a numeric id
+    or
+    a handle.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
     The response has `collected_at`: the oldest read time of the ids in it.
@@ -195,7 +197,9 @@ def sync(
 ) -> Error | IdPage | None:
     """Follower ids of a user
 
-     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
+     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page. `user` is a numeric id
+    or
+    a handle.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
     The response has `collected_at`: the oldest read time of the ids in it.
@@ -233,7 +237,9 @@ async def asyncio_detailed(
 ) -> Response[Error | IdPage]:
     """Follower ids of a user
 
-     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
+     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page. `user` is a numeric id
+    or
+    a handle.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
     The response has `collected_at`: the oldest read time of the ids in it.
@@ -274,7 +280,9 @@ async def asyncio(
 ) -> Error | IdPage | None:
     """Follower ids of a user
 
-     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
+     Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page. `user` is a numeric id
+    or
+    a handle.
     It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
     hit for the other, at half price. Same availability note as followers.
     The response has `collected_at`: the oldest read time of the ids in it.

@@ -155,10 +155,8 @@ def sync_detailed(
      1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
     It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and
     every
-    search rule holds: the search limit per minute (`429`), the price of an empty result before the
-    first
-    pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to
-    the
+    search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+    cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
     handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
 
     Args:
@@ -202,10 +200,8 @@ def sync(
      1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
     It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and
     every
-    search rule holds: the search limit per minute (`429`), the price of an empty result before the
-    first
-    pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to
-    the
+    search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+    cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
     handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
 
     Args:
@@ -244,10 +240,8 @@ async def asyncio_detailed(
      1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
     It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and
     every
-    search rule holds: the search limit per minute (`429`), the price of an empty result before the
-    first
-    pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to
-    the
+    search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+    cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
     handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
 
     Args:
@@ -289,10 +283,8 @@ async def asyncio(
      1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
     It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and
     every
-    search rule holds: the search limit per minute (`429`), the price of an empty result before the
-    first
-    pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to
-    the
+    search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+    cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
     handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
 
     Args:

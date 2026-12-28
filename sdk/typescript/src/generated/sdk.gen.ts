@@ -203,7 +203,7 @@ export const getListMembers = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Followers of a user
  *
- * 0.1 credit per user returned. Up to 200 per page.
+ * 0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
  * Availability depends on the reading session's trust level at X: some sessions get HTTP 403
  * `access_denied` (X error 37) for every follower list, including their own. Free when that happens.
  *
@@ -217,7 +217,8 @@ export const getFollowers = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Follower ids of a user
  *
- * Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page.
+ * Numeric user ids only, no profiles. 0.02 credit per id. Up to 200 per page. `user` is a numeric id or
+ * a handle.
  * It is the same page `/followers` reads, so a page fetched through either endpoint is a cache
  * hit for the other, at half price. Same availability note as followers.
  * The response has `collected_at`: the oldest read time of the ids in it.
@@ -232,7 +233,9 @@ export const getFollowerIds = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Accounts a user follows
  *
- * 0.1 credit per user returned. Up to 200 per page. Same availability note as followers.
+ * 0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
+ * Same availability note as followers.
+ *
  */
 export const getFollowing = <ThrowOnError extends boolean = false>(options: Options<GetFollowingData, ThrowOnError>): RequestResult<GetFollowingResponses, GetFollowingErrors, ThrowOnError> => (options.client ?? client).get<GetFollowingResponses, GetFollowingErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
@@ -245,8 +248,8 @@ export const getFollowing = <ThrowOnError extends boolean = false>(options: Opti
  *
  * 1 credit per tweet, newest first. Up to 50 per page. `user` is a numeric id or a handle.
  * It is a `Latest` search for `@handle -from:handle`, so the user's own tweets are not in it, and every
- * search rule holds: the search limit per minute (`429`), the price of an empty result before the first
- * pack, and a cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
+ * search rule holds: the search limit per minute (`429`), the price of an empty result, and a
+ * cache entry shared with the same `q` on `/v1/tweets/search`. A numeric id is changed to the
  * handle through the profile, free. To poll with `since_id:`, send the query to `/v1/tweets/search`.
  *
  */
@@ -261,7 +264,8 @@ export const getUserMentions = <ThrowOnError extends boolean = false>(options: O
  *
  * 1 credit per tweet, or per profile with `product=People` (then the page is a `UserPage`: `data` is a
  * list of User).
- * `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...).
+ * `q` accepts X advanced search operators (from:, since:, until:, min_faves:, -filter:replies ...). It has
+ * at most 512 characters, the limit of X; a longer `q` is a 400 `bad_request` and costs nothing.
  * `product=Top` is not served to every reading session at X; when it is not, the response is HTTP 403
  * `product_unavailable` and nothing is charged. `Latest` is always available.
  *

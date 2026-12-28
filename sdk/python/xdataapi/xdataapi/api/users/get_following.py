@@ -152,7 +152,8 @@ def sync_detailed(
 ) -> Response[Error | UserPage]:
     """Accounts a user follows
 
-     0.1 credit per user returned. Up to 200 per page. Same availability note as followers.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
+    Same availability note as followers.
 
     Args:
         user (str):
@@ -192,7 +193,8 @@ def sync(
 ) -> Error | UserPage | None:
     """Accounts a user follows
 
-     0.1 credit per user returned. Up to 200 per page. Same availability note as followers.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
+    Same availability note as followers.
 
     Args:
         user (str):
@@ -227,7 +229,8 @@ async def asyncio_detailed(
 ) -> Response[Error | UserPage]:
     """Accounts a user follows
 
-     0.1 credit per user returned. Up to 200 per page. Same availability note as followers.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
+    Same availability note as followers.
 
     Args:
         user (str):
@@ -265,7 +268,8 @@ async def asyncio(
 ) -> Error | UserPage | None:
     """Accounts a user follows
 
-     0.1 credit per user returned. Up to 200 per page. Same availability note as followers.
+     0.1 credit per user returned. Up to 200 per page. `user` is a numeric id or a handle.
+    Same availability note as followers.
 
     Args:
         user (str):
