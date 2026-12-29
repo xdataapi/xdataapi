@@ -145,7 +145,7 @@ def sync_detailed(
     `@ElonM` and `elonm` are one cache entry.
 
     Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
-    6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+    6 calls before the first pack, 9 after it (`429`). Calls served from cache do not count. X gives
     the typeahead only to some of our reading sessions; when none of them is free, the answer is
     `403 access_denied` and nothing is charged.
 
@@ -192,7 +192,7 @@ def sync(
     `@ElonM` and `elonm` are one cache entry.
 
     Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
-    6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+    6 calls before the first pack, 9 after it (`429`). Calls served from cache do not count. X gives
     the typeahead only to some of our reading sessions; when none of them is free, the answer is
     `403 access_denied` and nothing is charged.
 
@@ -234,7 +234,7 @@ async def asyncio_detailed(
     `@ElonM` and `elonm` are one cache entry.
 
     Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
-    6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+    6 calls before the first pack, 9 after it (`429`). Calls served from cache do not count. X gives
     the typeahead only to some of our reading sessions; when none of them is free, the answer is
     `403 access_denied` and nothing is charged.
 
@@ -279,7 +279,7 @@ async def asyncio(
     `@ElonM` and `elonm` are one cache entry.
 
     Typeahead calls that read X have their own limit per minute, with the numbers of the search limit:
-    6 calls before the first pack, 30 after it (`429`). Calls served from cache do not count. X gives
+    6 calls before the first pack, 9 after it (`429`). Calls served from cache do not count. X gives
     the typeahead only to some of our reading sessions; when none of them is free, the answer is
     `403 access_denied` and nothing is charged.
 
