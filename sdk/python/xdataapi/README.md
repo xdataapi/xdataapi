@@ -160,7 +160,7 @@ its `content` is the body.
 
 - Each call has four forms. `sync` gives the body. `sync_detailed` gives the status code, the headers and
   the body. `asyncio` and `asyncio_detailed` do the same in `async` code.
-- The calls are in `xdataapi.api.users`, `xdataapi.api.tweets`, `xdataapi.api.account` and
-  `xdataapi.api.billing`.
+- The calls are in `xdataapi.api.users`, `xdataapi.api.tweets`, `xdataapi.api.lists`, `xdataapi.api.trends`,
+  `xdataapi.api.feedback`, `xdataapi.api.account` and `xdataapi.api.billing`.
 - Docs: https://xdataapi.io/docs
 - API reference: https://xdataapi.io/reference

@@ -20,6 +20,9 @@ for (const t of page?.data ?? []) if ('text' in t) console.log(t.id, t.text);
 
 const { data: many } = await api.getUsers({ body: { handles: ['x', 'github', 'vercel'] } });
 console.log(many?.items, many?.errors);
+
+const { data: trends } = await api.getTrends({ query: { country: 'US' } });
+for (const t of trends?.data ?? []) console.log(t.rank, t.name, t.tweet_volume);
 ```
 
 Every call returns `{ data, error, response }`. On a non-2xx status `data` is undefined and `error` holds the
@@ -31,6 +34,7 @@ its `data` is a `Tweet` or a `User`, and `'text' in t` tells which.
 
 Methods: `getMe`, `listPacks`, `createCheckout`, `getUser`, `getUserById`, `typeaheadUsers`, `getUsers`, `getUserTweets`,
 `getUsersTweets`, `getFollowers`, `getFollowerIds`, `getFollowing`, `searchTweets`, `getUserMentions`, `getTweet`, `getTweets`,
-`getThread`, `getReplies`, `getQuotes`, `getRetweeters`. Pagination: pass `next_cursor` from a page back as `query.cursor`.
+`getThread`, `getReplies`, `getQuotes`, `getRetweeters`, `getListTweets`, `getListMembers`, `getTrends`, `getTrendLocations`,
+`sendFeedback`, `listFeedback`, `getFeedback`. Pagination: pass `next_cursor` from a page back as `query.cursor`.
 
 Docs: https://xdataapi.io/docs. API reference: https://xdataapi.io/reference.
