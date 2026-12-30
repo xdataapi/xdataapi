@@ -9,8 +9,8 @@ info:
     `since`) with no result is free after the first pack; before it, it counts with those 100. Every
     other empty result is free. Every response carries
     `credits_charged`, `balance_remaining`, `cache` and `request_id`. Every tweet and every profile
-    carries `collected_at`: the time we read it from X. A page of follower ids has one `collected_at`
-    for the page.
+    carries `collected_at`: the time we read it from X. A page of follower ids and a list of trends have
+    one `collected_at` each.
 
     Batch reads: `/v1/users/batch` and `/v1/tweets/batch` take up to 100 handles or ids per call.
     `/v1/users/tweets/batch` gives the newest tweets of up to 50 users per call.
@@ -20,6 +20,8 @@ info:
     To watch many accounts, poll one list: one read covers all its members.
     Handle typeahead: `/v1/users/typeahead` gives the accounts whose handle or name starts with a text,
     for 1 credit per call.
+    Trends: `/v1/trends` gives what trends on X in the whole world, a country or a city, for 5 credits per
+    call. `/v1/trends/locations` gives the places.
     Feedback: `POST /v1/feedback` reports a bug or a missing capability to the team, free.
     MCP: the same data is served to agents at `https://api.xdataapi.io/mcp` (Streamable HTTP, same key).
     Docs for agents: `https://xdataapi.io/llms.txt`.
@@ -72,7 +74,7 @@ info:
     gives in a sliding 15 minutes, less when other customers use the pool at the
     same time, never less than 35% (about 2,400 and 1,200 reads today). Above it the
     answer is `429` `rate_limited` with `Retry-After`, which can be minutes, and
-    nothing is charged. Cache hits and typeahead do not count.
+    nothing is charged. Cache hits, typeahead and trends do not count.
 
     Search uses a smaller part of the pool: only some of its accounts serve search, each
     for a limited number of searches in one hour. One account can make at most 90% of
@@ -136,7 +138,7 @@ components:
           scopes:
             read: |
               Read public X data: profiles, tweets, timelines, threads, replies, quotes,
-              retweeters, followers, following, lists and search. This is the only scope the API
+              retweeters, followers, following, lists, trends and search. This is the only scope the API
               has, because there is no write path in the product: no posting, no direct
               messages, no mutation of anything on X. The one write is a feedback report about
               this API itself (`POST /v1/feedback`), which every key may send.
@@ -518,6 +520,51 @@ components:
           required: [data]
           properties:
             data: { type: array, items: { $ref: "#/components/schemas/TypeaheadUser" } }
+    TrendLocation:
+      type: object
+      description: A place that X has a trends list for.
+      required: [woeid, name, type]
+      properties:
+        woeid: { type: integer, example: 23424923, description: "The id of the place: a WOEID (Where On Earth ID). 1 is the whole world." }
+        name: { type: string, example: Poland }
+        type: { type: string, enum: [worldwide, country, city] }
+        country: { type: string, example: Poland, description: Not there for the whole world. }
+        country_code: { type: string, example: PL, description: "Two letters, ISO 3166-1. Not there for the whole world." }
+    Trend:
+      type: object
+      required: [rank, name, query, url]
+      properties:
+        rank: { type: integer, example: 1, description: "The place in the list, from 1." }
+        name: { type: string, example: Champions League }
+        query:
+          type: string
+          example: '"Champions League"'
+          description: The search for this trend. Send it as `q` to `/v1/tweets/search` to get the tweets. A name with a space is in quotes.
+        url: { type: string, example: "https://x.com/search?q=%22Champions+League%22", description: The same search on x.com. }
+        tweet_volume:
+          type: integer
+          example: 118650
+          description: Tweets of the last 24 hours, as X counts them. Not there when X gives no number; it gives one to large trends only.
+    TrendsPage:
+      allOf:
+        - $ref: "#/components/schemas/Meta"
+        - type: object
+          required: [data, location, collected_at]
+          properties:
+            data: { type: array, items: { $ref: "#/components/schemas/Trend" } }
+            location: { $ref: "#/components/schemas/TrendLocation" }
+            collected_at:
+              type: string
+              format: date-time
+              example: "2026-12-29T22:50:01Z"
+              description: When we read this list from X. A list from cache keeps the time of its own read.
+    TrendLocationsPage:
+      allOf:
+        - $ref: "#/components/schemas/Meta"
+        - type: object
+          required: [data]
+          properties:
+            data: { type: array, items: { $ref: "#/components/schemas/TrendLocation" } }
     BatchError:
       type: object
       required: [input, code, message]
@@ -769,6 +816,7 @@ tags:
   - { name: users, description: Profiles, timelines, followers. }
   - { name: tweets, description: Tweets, threads, replies, quotes, search. }
   - { name: lists, description: The tweets and the members of an X list. }
+  - { name: trends, description: "What trends in the whole world, a country or a city." }
   - { name: account, description: Your key and balance. }
   - { name: billing, description: Credit packs and checkout. }
   - { name: feedback, description: "Report a bug or a missing capability, and read its status. Free, never charged; 10 requests a minute." }
@@ -1092,6 +1140,53 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/PaymentRequired" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/trends:
+    get:
+      operationId: getTrends
+      tags: [trends]
+      summary: Trends of the world, a country or a city
+      description: |
+        What trends on X now: up to 50 trends in the order of X, without ads. Send `woeid` or `country`, or
+        neither for the whole world. X has lists for 62 countries and about 400 cities:
+        `/v1/trends/locations` gives them. A place that is not there gives `404`.
+
+        5 credits per call, whatever the number of trends. A list from the cache is at most 5 minutes old
+        and costs half. X has no trends for a few of its places, Athens and Kyiv among them: then `data` is
+        empty and the call is free.
+      parameters:
+        - { name: woeid, in: query, schema: { type: integer, minimum: 1 }, description: "The id of the place, from `/v1/trends/locations`. 1 is the whole world, 44418 is London." }
+        - { name: country, in: query, schema: { type: string, pattern: "^[A-Za-z]{2}$" }, example: US, description: "Two-letter code, for the list of a whole country. Not together with `woeid`." }
+        - { $ref: "#/components/parameters/fresh" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrendsPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: "Bad `woeid` or `country`, or both of them." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
+        "404": { $ref: "#/components/responses/NotFound", description: X has no trends list for this place. Free. }
+        "429": { $ref: "#/components/responses/TooMany" }
+        "500": { $ref: "#/components/responses/ServerError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
+        "503": { $ref: "#/components/responses/Upstream" }
+  /v1/trends/locations:
+    get:
+      operationId: getTrendLocations
+      tags: [trends]
+      summary: Places with trends
+      description: |
+        The places that `/v1/trends` takes, each with its `woeid`: the whole world, 62 countries and about 400
+        cities, in one list with no pages. With `country`, only that country and its cities. 1 credit per
+        call. We read the places from X once a day, so keep your copy of the list.
+      parameters:
+        - { name: country, in: query, schema: { type: string, pattern: "^[A-Za-z]{2}$" }, example: US, description: Two-letter code. }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TrendLocationsPage" } } } }
+        "400": { $ref: "#/components/responses/BadRequest", description: Bad `country`. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/PaymentRequired" }
         "429": { $ref: "#/components/responses/TooMany" }
         "500": { $ref: "#/components/responses/ServerError" }
         "502": { $ref: "#/components/responses/BadGateway" }
