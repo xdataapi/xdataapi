@@ -44,6 +44,11 @@ from .send_feedback_response_201_data import SendFeedbackResponse201Data
 from .send_feedback_response_201_data_kind import SendFeedbackResponse201DataKind
 from .send_feedback_response_201_data_status import SendFeedbackResponse201DataStatus
 from .timeline_batch import TimelineBatch
+from .trend import Trend
+from .trend_location import TrendLocation
+from .trend_location_type import TrendLocationType
+from .trend_locations_page import TrendLocationsPage
+from .trends_page import TrendsPage
 from .tweet import Tweet
 from .tweet_batch import TweetBatch
 from .tweet_edit_controls import TweetEditControls
@@ -106,6 +111,11 @@ __all__ = (
     "SendFeedbackResponse201DataKind",
     "SendFeedbackResponse201DataStatus",
     "TimelineBatch",
+    "Trend",
+    "TrendLocation",
+    "TrendLocationsPage",
+    "TrendLocationType",
+    "TrendsPage",
     "Tweet",
     "TweetBatch",
     "TweetEditControls",

@@ -1,6 +1,6 @@
 ---
 name: x-data
-description: Read public X (Twitter) data through the xdataapi tools — profiles, posts, threads, replies, quotes, reposters, followers, X lists, and search. Use when the task needs what someone posted on X, who follows whom, how a post was received, or what X says about a topic, company or person. Covers the x.com search operators and how to keep a read cheap.
+description: Read public X (Twitter) data through the xdataapi tools — profiles, posts, threads, replies, quotes, reposters, followers, X lists, trends, and search. Use when the task needs what someone posted on X, who follows whom, how a post was received, what trends in a country or a city, or what X says about a topic, company or person. Covers the x.com search operators and how to keep a read cheap.
 ---
 
 # Reading X data
@@ -43,6 +43,8 @@ cached read costs half.
 |---|---|
 | `search_tweets`, `get_user_mentions`, `get_tweet`, `get_tweets`, `get_user`, `get_users`, `get_user_tweets`, `get_users_tweets`, `get_thread`, `get_replies`, `get_quotes`, `get_list_tweets` | 1 credit per result |
 | `typeahead_users` | 1 credit per call, for up to about 10 short profiles |
+| `get_trends` | 5 credits per call, for up to 50 trends |
+| `get_trend_locations` | 1 credit per call |
 | `get_retweeters` | 0.5 per profile |
 | `get_followers`, `get_following`, `get_list_members` | 0.1 per profile |
 | `get_follower_ids` | 0.02 per id |
@@ -97,10 +99,16 @@ some reading sessions; that refusal is HTTP 403 and costs nothing, so fall back 
 | Who follows this account? | `get_followers` for profiles, `get_follower_ids` when ids are enough |
 | What do the accounts of this X list post? | `get_list_tweets` |
 | Who is on this list? | `get_list_members` |
+| What trends now, in the world, a country or a city? | `get_trends` |
+| Which cities of a country have trends? | `get_trend_locations` |
 | How much budget is left? | `get_balance` |
 
 `get_thread` returns the focal post first and then the conversation, so prefer it over walking
 replies by hand.
+
+`get_trends` takes `country` (two letters, `US`) or `woeid` (a city, from `get_trend_locations`), and
+with neither gives the whole world. To see the posts of a trend, pass its `query` to `search_tweets`
+as `q`.
 
 Handles work with or without the leading `@`, and a numeric user id works anywhere a handle does.
 

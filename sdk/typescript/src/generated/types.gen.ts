@@ -414,6 +414,59 @@ export type TypeaheadPage = Meta & {
     data: Array<TypeaheadUser>;
 };
 
+/**
+ * A place that X has a trends list for.
+ */
+export type TrendLocation = {
+    /**
+     * The id of the place: a WOEID (Where On Earth ID). 1 is the whole world.
+     */
+    woeid: number;
+    name: string;
+    type: 'worldwide' | 'country' | 'city';
+    /**
+     * Not there for the whole world.
+     */
+    country?: string;
+    /**
+     * Two letters, ISO 3166-1. Not there for the whole world.
+     */
+    country_code?: string;
+};
+
+export type Trend = {
+    /**
+     * The place in the list, from 1.
+     */
+    rank: number;
+    name: string;
+    /**
+     * The search for this trend. Send it as `q` to `/v1/tweets/search` to get the tweets. A name with a space is in quotes.
+     */
+    query: string;
+    /**
+     * The same search on x.com.
+     */
+    url: string;
+    /**
+     * Tweets of the last 24 hours, as X counts them. Not there when X gives no number; it gives one to large trends only.
+     */
+    tweet_volume?: number;
+};
+
+export type TrendsPage = Meta & {
+    data: Array<Trend>;
+    location: TrendLocation;
+    /**
+     * When we read this list from X. A list from cache keeps the time of its own read.
+     */
+    collected_at: string;
+};
+
+export type TrendLocationsPage = Meta & {
+    data: Array<TrendLocation>;
+};
+
 export type BatchError = {
     /**
      * The handle or id as sent.
@@ -1416,6 +1469,134 @@ export type GetListMembersResponses = {
 };
 
 export type GetListMembersResponse = GetListMembersResponses[keyof GetListMembersResponses];
+
+export type GetTrendsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The id of the place, from `/v1/trends/locations`. 1 is the whole world, 44418 is London.
+         */
+        woeid?: number;
+        /**
+         * Two-letter code, for the list of a whole country. Not together with `woeid`.
+         */
+        country?: string;
+        /**
+         * Read X again and skip the cache. An item that has a cached copy costs 2x credits and is marked
+         * `"cache": "bypass"`. An item with no cached copy costs the normal price, as it would without `fresh`.
+         * When `count` cuts an X page, `next_cursor` points into that page. While the cache has that page, a
+         * call with that cursor takes the rest of it from the cache, also with `fresh`, at the cache price.
+         *
+         */
+        fresh?: boolean;
+    };
+    url: '/v1/trends';
+};
+
+export type GetTrendsErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * No such object, or it is private. Free.
+     */
+    404: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type GetTrendsError = GetTrendsErrors[keyof GetTrendsErrors];
+
+export type GetTrendsResponses = {
+    /**
+     * OK
+     */
+    200: TrendsPage;
+};
+
+export type GetTrendsResponse = GetTrendsResponses[keyof GetTrendsResponses];
+
+export type GetTrendLocationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Two-letter code.
+         */
+        country?: string;
+    };
+    url: '/v1/trends/locations';
+};
+
+export type GetTrendLocationsErrors = {
+    /**
+     * The request itself is wrong: a bad parameter, cursor or body. Free.
+     */
+    400: Error;
+    /**
+     * Missing or invalid key. Free.
+     */
+    401: Error;
+    /**
+     * Balance is zero. Buy a pack. Free.
+     */
+    402: Error;
+    /**
+     * Per-account rate limit. Free. Retry after `Retry-After` seconds.
+     */
+    429: Error;
+    /**
+     * A fault on our side. Free. Quote `request_id` if it persists.
+     */
+    500: Error;
+    /**
+     * X changed something on its side (`upstream_error`, `query_id_stale`, `request_rejected`). Free.
+     * Retry once; if it persists, we are already paged.
+     *
+     */
+    502: Error;
+    /**
+     * Upstream failure. Free. Retry after `Retry-After` seconds.
+     */
+    503: Error;
+};
+
+export type GetTrendLocationsError = GetTrendLocationsErrors[keyof GetTrendLocationsErrors];
+
+export type GetTrendLocationsResponses = {
+    /**
+     * OK
+     */
+    200: TrendLocationsPage;
+};
+
+export type GetTrendLocationsResponse = GetTrendLocationsResponses[keyof GetTrendLocationsResponses];
 
 export type GetFollowersData = {
     body?: never;

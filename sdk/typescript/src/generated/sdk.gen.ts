@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFeedbackData, GetFeedbackErrors, GetFeedbackResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetListMembersData, GetListMembersErrors, GetListMembersResponses, GetListTweetsData, GetListTweetsErrors, GetListTweetsResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListFeedbackData, ListFeedbackErrors, ListFeedbackResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, SendFeedbackData, SendFeedbackErrors, SendFeedbackResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
+import type { CreateCheckoutData, CreateCheckoutErrors, CreateCheckoutResponses, GetFeedbackData, GetFeedbackErrors, GetFeedbackResponses, GetFollowerIdsData, GetFollowerIdsErrors, GetFollowerIdsResponses, GetFollowersData, GetFollowersErrors, GetFollowersResponses, GetFollowingData, GetFollowingErrors, GetFollowingResponses, GetListMembersData, GetListMembersErrors, GetListMembersResponses, GetListTweetsData, GetListTweetsErrors, GetListTweetsResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuotesData, GetQuotesErrors, GetQuotesResponses, GetRepliesData, GetRepliesErrors, GetRepliesResponses, GetRetweetersData, GetRetweetersErrors, GetRetweetersResponses, GetThreadData, GetThreadErrors, GetThreadResponses, GetTrendLocationsData, GetTrendLocationsErrors, GetTrendLocationsResponses, GetTrendsData, GetTrendsErrors, GetTrendsResponses, GetTweetData, GetTweetErrors, GetTweetResponses, GetTweetsData, GetTweetsErrors, GetTweetsResponses, GetUserByIdData, GetUserByIdErrors, GetUserByIdResponses, GetUserData, GetUserErrors, GetUserMentionsData, GetUserMentionsErrors, GetUserMentionsResponses, GetUserResponses, GetUsersData, GetUsersErrors, GetUsersResponses, GetUsersTweetsData, GetUsersTweetsErrors, GetUsersTweetsResponses, GetUserTweetsData, GetUserTweetsErrors, GetUserTweetsResponses, ListFeedbackData, ListFeedbackErrors, ListFeedbackResponses, ListPacksData, ListPacksErrors, ListPacksResponses, SearchTweetsData, SearchTweetsErrors, SearchTweetsResponses, SendFeedbackData, SendFeedbackErrors, SendFeedbackResponses, TypeaheadUsersData, TypeaheadUsersErrors, TypeaheadUsersResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -197,6 +197,38 @@ export const getListTweets = <ThrowOnError extends boolean = false>(options: Opt
 export const getListMembers = <ThrowOnError extends boolean = false>(options: Options<GetListMembersData, ThrowOnError>): RequestResult<GetListMembersResponses, GetListMembersErrors, ThrowOnError> => (options.client ?? client).get<GetListMembersResponses, GetListMembersErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/lists/{id}/members',
+    ...options
+});
+
+/**
+ * Trends of the world, a country or a city
+ *
+ * What trends on X now: up to 50 trends in the order of X, without ads. Send `woeid` or `country`, or
+ * neither for the whole world. X has lists for 62 countries and about 400 cities:
+ * `/v1/trends/locations` gives them. A place that is not there gives `404`.
+ *
+ * 5 credits per call, whatever the number of trends. A list from the cache is at most 5 minutes old
+ * and costs half. X has no trends for a few of its places, Athens and Kyiv among them: then `data` is
+ * empty and the call is free.
+ *
+ */
+export const getTrends = <ThrowOnError extends boolean = false>(options?: Options<GetTrendsData, ThrowOnError>): RequestResult<GetTrendsResponses, GetTrendsErrors, ThrowOnError> => (options?.client ?? client).get<GetTrendsResponses, GetTrendsErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/trends',
+    ...options
+});
+
+/**
+ * Places with trends
+ *
+ * The places that `/v1/trends` takes, each with its `woeid`: the whole world, 62 countries and about 400
+ * cities, in one list with no pages. With `country`, only that country and its cities. 1 credit per
+ * call. We read the places from X once a day, so keep your copy of the list.
+ *
+ */
+export const getTrendLocations = <ThrowOnError extends boolean = false>(options?: Options<GetTrendLocationsData, ThrowOnError>): RequestResult<GetTrendLocationsResponses, GetTrendLocationsErrors, ThrowOnError> => (options?.client ?? client).get<GetTrendLocationsResponses, GetTrendLocationsErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/trends/locations',
     ...options
 });
 
