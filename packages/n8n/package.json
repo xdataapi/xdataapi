@@ -51,8 +51,8 @@
     ]
   },
   "devDependencies": {
-    "n8n-workflow": "^2.50.6",
-    "typescript": "^7.0.2",
+    "n8n-workflow": "^2.50.16",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
